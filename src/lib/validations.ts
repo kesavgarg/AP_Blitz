@@ -30,6 +30,16 @@ export const applicationSchema = z.object({
   additionalInfo: z.string().trim().max(4000).optional().or(z.literal("")),
 });
 
+/** "One video" applicants skip location, AP classes and the commitment questions. */
+export const oneVideoApplicationSchema = applicationSchema.extend({
+  cityCounty: z.string().trim().max(160).optional().or(z.literal("")),
+  apClasses: z.string().trim().max(4000).optional().or(z.literal("")),
+  keepSiteOpen: yesNo.optional(),
+  canBeRemoved: yesNo.optional(),
+  weeklyDeadline: yesNo.optional(),
+  deadlineScenario: z.string().trim().max(4000).optional().or(z.literal("")),
+});
+
 export const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1, "Password is required"),

@@ -55,6 +55,13 @@ h3,
   background-position: 0 0;
 }
 
+/* Once InteractiveStars draws the stars on a canvas, the tile image steps aside. */
+.mesh.stars-live {
+  background-image: none;
+  position: relative;
+  isolation: isolate;
+}
+
 .card-grid {
   background-image: none;
 }

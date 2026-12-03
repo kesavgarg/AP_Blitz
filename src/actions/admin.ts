@@ -406,22 +406,94 @@ export async function deleteShowcaseClip(formData: FormData) {
   revalidatePath("/admin/settings");
 }
 
-export async function setTeamLeader(formData: FormData) {
-  await requireFounder();
-  const userId = String(formData.get("userId") || "");
-  const teamId = String(formData.get("teamId") || "");
-  const isLeader = formData.get("isLeader") === "true";
-  await prisma.teamMembership.update({
-    where: { userId_teamId: { userId, teamId } },
-    data: { isLeader },
+export type MemberEditState = { error?: string; saved?: string } | undefined;
+
+const GRADES = ["GRADE_9", "GRADE_10", "GRADE_11", "GRADE_12"] as const;
+
+/** The founder edits a member's details, permission and (optionally) password in one form. */
+export async function updateMemberDetails(_prev: MemberEditState, formData: FormData): Promise<MemberEditState> {
+  const founder = await requireFounder();
+  const text = (name: string) => String(formData.get(name) ?? "").trim();
+  const userId = text("userId");
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, email: true } });
+  if (!target) return { error: "That person is gone." };
+  const firstName = text("firstName");
+  const lastName = text("lastName");
+  const email = text("email").toLowerCase();
+  if (!firstName || !lastName) return { error: "Add a first and last name." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email doesn't look right." };
+  if (email !== target.email) {
+    const taken = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (taken) return { error: "Someone else already uses that email." };
+  }
+  const grade = text("gradeLevel");
+  const role = text("role") as PermissionRole;
+  const roleChange =
+    target.role !== "FOUNDER" && userId !== founder.id && ["MEMBER", "TEAM_ADMIN", "BLITZER"].includes(role) && role !== target.role;
+  const password = String(formData.get("password") ?? "");
+  if (password && password.length < 8) return { error: "A new password needs at least 8 characters." };
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      firstName,
+      lastName,
+      email,
+      phone: text("phone") || null,
+      gradeLevel: (GRADES as readonly string[]).includes(grade) ? (grade as (typeof GRADES)[number]) : null,
+      highSchool: text("highSchool") || null,
+      cityCounty: text("cityCounty") || null,
+      bio: text("bio") || null,
+      ...(roleChange ? { role } : {}),
+      ...(password ? { passwordHash: await hashPassword(password), mustChangePassword: false } : {}),
+    },
   });
-  if (isLeader) {
-    await prisma.user.updateMany({
-      where: { id: userId, role: "MEMBER" },
-      data: { role: "TEAM_ADMIN" },
+  if (roleChange || password) await revokeUserSessions(userId);
+  await logActivity({
+    userId: founder.id,
+    action: `${founder.firstName} updated ${firstName} ${lastName}'s details`,
+    objectType: "User",
+    objectId: userId,
+  });
+  revalidatePath("/admin/team");
+  revalidatePath("/workspace/team");
+  return { saved: password ? "Saved. Their new password works now." : "Saved." };
+}
+
+/**
+ * Sets whether a member films educational videos, promotional videos, or both.
+ * The choice lives on their accepted application; anyone filming gets the Video role.
+ */
+export async function setVideoLanes(formData: FormData) {
+  const founder = await requireFounder();
+  const userId = String(formData.get("userId") || "");
+  const lanes = new Set(formData.getAll("lane").map(String));
+  const edu = lanes.has("EDUCATIONAL");
+  const promo = lanes.has("PROMOTIONAL");
+  const value = edu && promo ? "BOTH" : edu ? "EDUCATIONAL" : promo ? "PROMOTIONAL" : "";
+  const app = await prisma.application.findUnique({ where: { acceptedUserId: userId }, select: { id: true } });
+  if (app) {
+    await prisma.application.update({
+      where: { id: app.id },
+      data: value ? { videoLane: value, commitment: "FULL_TIME" } : { videoLane: "" },
     });
   }
+  const video = await prisma.team.findUnique({ where: { key: "VIDEO_CREATOR" } });
+  if (video && (edu || promo)) {
+    await prisma.teamMembership.upsert({
+      where: { userId_teamId: { userId, teamId: video.id } },
+      update: {},
+      create: { userId, teamId: video.id },
+    });
+  }
+  await logActivity({
+    userId: founder.id,
+    action: `${founder.firstName} set a member's videos to ${value || "none"}`,
+    objectType: "User",
+    objectId: userId,
+  });
   revalidatePath("/admin/team");
+  revalidatePath("/workspace", "layout");
 }
 
 export async function clearMemberTeams(formData: FormData) {

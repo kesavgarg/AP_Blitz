@@ -46,8 +46,12 @@ export function RemoveRoleButton({
     >
       <input type="hidden" name="userId" value={userId} />
       <input type="hidden" name="teamId" value={teamId} />
-      <button className="rounded-full border border-coral/40 px-3 py-1 text-xs text-coral">
-        {onlyRole ? "Remove from AP Blitz" : `Remove ${teamName}`}
+      <button
+        title={onlyRole ? "Remove from AP Blitz" : `Remove ${teamName}`}
+        aria-label={onlyRole ? "Remove from AP Blitz" : `Remove ${teamName}`}
+        className="grid h-5 w-5 place-items-center rounded-full text-coral hover:bg-coral/20"
+      >
+        ×
       </button>
     </form>
   );

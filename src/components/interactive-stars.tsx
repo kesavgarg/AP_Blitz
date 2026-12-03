@@ -1,0 +1,166 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { STAR_TILE, STARS } from "@/lib/stars";
+
+// The star background (.mesh) tiles public/stars.svg at 560px. This draws the
+// same stars in the same places, and pulls the ones near the cursor together.
+const TILE_PX = 560;
+const SCALE = TILE_PX / STAR_TILE;
+const PULL_RADIUS = 150; // px around the cursor that feel it
+const PULL = 0.38; // share of the way a star right at the cursor moves toward it
+const EASE = 0.12; // per frame at 60 fps; lower is floatier
+
+/** Finds the star background on the page and makes its stars react to the cursor. */
+export function InteractiveStars() {
+  const [host, setHost] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const find = () => {
+      const el = document.querySelector<HTMLElement>(".mesh");
+      setHost((prev) => (prev === el ? prev : el));
+    };
+    find();
+    const mo = new MutationObserver(find);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
+
+  if (!host) return null;
+  return createPortal(<StarCanvas host={host} />, host);
+}
+
+function StarCanvas({ host }: { host: HTMLElement }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    host.classList.add("stars-live");
+
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    const offsets = new Map<number, { x: number; y: number }>();
+    const pointer = { x: -1e4, y: -1e4, on: false };
+    let raf = 0;
+    let w = 0;
+    let h = 0;
+    let dpr = 1;
+
+    const resize = () => {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      schedule();
+    };
+
+    // One frame: draw every star in view, easing each toward its pulled spot.
+    const draw = () => {
+      raf = 0;
+      const rect = host.getBoundingClientRect();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      const tx0 = Math.floor((0 - rect.left) / TILE_PX) - 1;
+      const tx1 = Math.floor((w - rect.left) / TILE_PX) + 1;
+      const ty0 = Math.floor((0 - rect.top) / TILE_PX) - 1;
+      const ty1 = Math.floor((h - rect.top) / TILE_PX) + 1;
+      let moving = false;
+      const seen = new Set<number>();
+      for (let ty = ty0; ty <= ty1; ty++) {
+        for (let tx = tx0; tx <= tx1; tx++) {
+          for (let i = 0; i < STARS.length; i += 4) {
+            const bx = rect.left + tx * TILE_PX + STARS[i] * SCALE;
+            const by = rect.top + ty * TILE_PX + STARS[i + 1] * SCALE;
+            if (bx < -40 || by < -40 || bx > w + 40 || by > h + 40) continue;
+            const key = ((ty + 512) * 1024 + (tx + 512)) * 128 + i / 4;
+            let tox = 0;
+            let toy = 0;
+            if (pointer.on && !reduced) {
+              const dx = pointer.x - bx;
+              const dy = pointer.y - by;
+              const d = Math.hypot(dx, dy);
+              if (d < PULL_RADIUS) {
+                const f = 1 - d / PULL_RADIUS;
+                const k = PULL * f * f;
+                tox = dx * k;
+                toy = dy * k;
+              }
+            }
+            let o = offsets.get(key);
+            if (!o && (tox !== 0 || toy !== 0)) {
+              o = { x: 0, y: 0 };
+              offsets.set(key, o);
+            }
+            let x = bx;
+            let y = by;
+            if (o) {
+              o.x += (tox - o.x) * EASE;
+              o.y += (toy - o.y) * EASE;
+              if (Math.abs(tox - o.x) > 0.05 || Math.abs(toy - o.y) > 0.05) moving = true;
+              if (tox === 0 && toy === 0 && Math.abs(o.x) < 0.05 && Math.abs(o.y) < 0.05) offsets.delete(key);
+              else seen.add(key);
+              x += o.x;
+              y += o.y;
+            }
+            ctx.globalAlpha = STARS[i + 3];
+            ctx.beginPath();
+            ctx.arc(x, y, STARS[i + 2] * SCALE, 0, Math.PI * 2);
+            ctx.fillStyle = "#fff";
+            ctx.fill();
+          }
+        }
+      }
+      // stars that scrolled out of view drop their pull
+      for (const key of offsets.keys()) if (!seen.has(key)) offsets.delete(key);
+      ctx.globalAlpha = 1;
+      if (moving) schedule();
+    };
+
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(draw);
+    }
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.on = true;
+      schedule();
+    };
+    const onLeave = () => {
+      pointer.on = false;
+      schedule();
+    };
+
+    resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", schedule, { passive: true, capture: true });
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
+    window.addEventListener("blur", onLeave);
+    const ro = new ResizeObserver(schedule);
+    ro.observe(host);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      host.classList.remove("stars-live");
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", schedule, { capture: true });
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
+      window.removeEventListener("blur", onLeave);
+      ro.disconnect();
+    };
+  }, [host]);
+
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden="true"
+      style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", zIndex: -1, pointerEvents: "none" }}
+    />
+  );
+}

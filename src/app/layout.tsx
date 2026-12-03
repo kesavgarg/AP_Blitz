@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { HapticRoot } from "@/components/haptic-root";
 import { PwaRegister } from "@/components/pwa-register";
+import { InteractiveStars } from "@/components/interactive-stars";
 
 const outfit = Outfit({
   subsets: ["latin"],
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <HapticRoot />
         <PwaRegister />
         {children}
+        <InteractiveStars />
       </body>
     </html>
   );

@@ -1,12 +1,21 @@
+import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireFounder } from "@/lib/auth";
 import { viewAsMember } from "@/actions/view-as";
-import { setTeamLeader, updateMemberRole, addMemberToTeam } from "@/actions/admin";
-import { isActiveTeamKey, ROLES } from "@/lib/roles";
+import { addMemberToTeam, setVideoLanes } from "@/actions/admin";
+import { GRADE_LABELS, isActiveTeamKey, ROLES } from "@/lib/roles";
 import { AddMemberForm } from "@/components/admin/add-member-form";
+import { MemberEditForm } from "@/components/admin/member-edit-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { KickButton, RemoveRoleButton } from "@/components/admin/kick-button";
-import type { PermissionRole, TeamKey } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
+
+const memberInclude = {
+  memberships: { include: { team: true } },
+  acceptedApp: { select: { id: true, applicationId: true, videoLane: true, commitment: true, photoUrl: true } },
+} satisfies Prisma.UserInclude;
+
+type Person = Prisma.UserGetPayload<{ include: typeof memberInclude }>;
 
 export default async function AdminTeamPage() {
   await requireFounder();
@@ -23,130 +32,244 @@ export default async function AdminTeamPage() {
   }
   const users = await prisma.user.findMany({
     where: { isActive: true },
-    include: { memberships: { include: { team: true } } },
+    include: memberInclude,
     orderBy: { firstName: "asc" },
   });
-  const teams = await prisma.team.findMany({ orderBy: { name: "asc" } });
   const members = users.filter((u) => u.role !== "BLITZER");
   const blitzers = users.filter((u) => u.role === "BLITZER");
 
   return (
-    <div>
+    <div className="max-w-5xl">
       <h1 className="font-display text-4xl">Team</h1>
       <p className="mt-2 text-sm text-paper/60">
-        Club members are the people who make videos and posts. Blitzers are the student accounts.
-        Remove from AP Blitz deletes their account. They have to apply again, and login says no account found.
+        Open anyone to see and change their details, roles and videos. Only you can change these.
       </p>
-      <AddMemberForm
-        roles={ROLES.filter((r) => isActiveTeamKey(r.key)).map((r) => ({ key: r.key, shortName: r.shortName }))}
-      />
-      <Section title="Club members" people={members} />
-      <Section title="Blitzers" people={blitzers} />
-      <p className="mt-6 text-xs text-paper/40">{teams.length} teams in the org.</p>
+      <div className="mt-4 flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full bg-white/10 px-3 py-1">{members.length} club members</span>
+        <span className="rounded-full bg-white/10 px-3 py-1">{blitzers.length} Blitzers</span>
+      </div>
+
+      <details className="mt-6 rounded-3xl border border-white/10 bg-navy">
+        <summary className="cursor-pointer list-none px-5 py-4 font-display text-xl">+ Add someone to the team</summary>
+        <div className="-mt-8 px-0 pb-1">
+          <AddMemberForm
+            roles={ROLES.filter((r) => isActiveTeamKey(r.key)).map((r) => ({ key: r.key, shortName: r.shortName }))}
+          />
+        </div>
+      </details>
+
+      <PeopleSection title="Club members" people={members} />
+      <PeopleSection title="Blitzers" people={blitzers} />
     </div>
   );
 }
 
-function Section({
-  title,
-  people,
-}: {
-  title: string;
-  people: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    role: PermissionRole;
-    memberships: Array<{ id: string; teamId: string; isLeader: boolean; team: { key: TeamKey; name: string } }>;
-  }>;
-}) {
+function videoLanes(u: Person) {
+  const app = u.acceptedApp;
+  const onVideo = u.memberships.some((m) => m.team.key === "VIDEO_CREATOR");
+  const lane = app?.videoLane ?? "";
+  const oneTime = app?.commitment === "ONE_TIME";
+  return {
+    oneTime,
+    educational: !oneTime && (lane === "EDUCATIONAL" || lane === "BOTH" || (lane === "" && onVideo)),
+    promotional: !oneTime && (lane === "PROMOTIONAL" || lane === "BOTH"),
+    canSetPromo: Boolean(app),
+  };
+}
+
+function initials(u: Person) {
+  return `${u.firstName[0] ?? ""}${u.lastName[0] ?? ""}`.toUpperCase();
+}
+
+function PeopleSection({ title, people }: { title: string; people: Person[] }) {
   return (
-    <section className="mt-8">
-      <h2 className="font-display text-2xl">{title}</h2>
-      <p className="mt-1 text-sm text-paper/50">{people.length} {people.length === 1 ? "person" : "people"}</p>
-      <div className="mt-4 space-y-3">
+    <section className="mt-10">
+      <h2 className="font-display text-2xl">
+        {title} <span className="text-base text-paper/40">{people.length}</span>
+      </h2>
+      <div className="mt-4 space-y-2">
         {people.length === 0 ? <p className="text-sm text-paper/40">Nobody here yet.</p> : null}
         {people.map((u) => (
-          <article key={u.id} className="rounded-3xl border border-white/10 bg-navy p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="font-display text-xl">
-                  {u.firstName} {u.lastName}
-                </p>
-                <p className="text-sm text-paper/50">{u.email}</p>
-                <p className="mt-1 text-xs text-paper/40">
-                  {u.memberships
-                    .filter((m) => isActiveTeamKey(m.team.key))
-                    .map((m) => `${m.team.name}${m.isLeader ? " (lead)" : ""}`)
-                    .join(" · ") || "No team"}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <form action={updateMemberRole} className="flex gap-2">
-                  <input type="hidden" name="userId" value={u.id} />
-                  <select name="role" defaultValue={u.role === "FOUNDER" ? "FOUNDER" : u.role} className="rounded-lg bg-ink px-2 py-1">
-                    {u.role === "FOUNDER" ? <option value="FOUNDER">Founder</option> : null}
-                    <option value="MEMBER">Member</option>
-                    <option value="TEAM_ADMIN">Team admin</option>
-                    <option value="BLITZER">Blitzer</option>
-                  </select>
-                  <button className="underline">Save</button>
-                </form>
-                {u.role !== "FOUNDER" ? (
-                  <>
-                    <form action={viewAsMember}>
-                      <input type="hidden" name="userId" value={u.id} />
-                      <button className="rounded-full bg-volt px-3 py-1 text-xs font-semibold text-ink">
-                        View as {u.firstName}
-                      </button>
-                    </form>
-                    <KickButton userId={u.id} name={`${u.firstName} ${u.lastName}`} />
-                  </>
-                ) : null}
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {u.memberships
-                .filter((m) => isActiveTeamKey(m.team.key))
-                .map((m) => (
-                  <div key={m.id} className="flex flex-wrap gap-1">
-                    <form action={setTeamLeader}>
-                      <input type="hidden" name="userId" value={u.id} />
-                      <input type="hidden" name="teamId" value={m.teamId} />
-                      <input type="hidden" name="isLeader" value={m.isLeader ? "false" : "true"} />
-                      <button className="rounded-full border border-white/15 px-3 py-1 text-xs">
-                        {m.isLeader ? `Remove ${m.team.name} lead` : `Make ${m.team.name} lead`}
-                      </button>
-                    </form>
+          <PersonCard key={u.id} u={u} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Chip({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "volt" | "violet" | "coral" }) {
+  const tones = {
+    plain: "bg-white/10 text-paper/80",
+    volt: "bg-volt/15 text-volt",
+    violet: "bg-violet/20 text-violet",
+    coral: "bg-coral/15 text-coral",
+  };
+  return <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
+}
+
+function PersonCard({ u }: { u: Person }) {
+  const roles = u.memberships.filter((m) => isActiveTeamKey(m.team.key));
+  const lanes = videoLanes(u);
+  const founder = u.role === "FOUNDER";
+  const photo = u.acceptedApp?.photoUrl || u.imageUrl || "";
+  const missingRoles = ROLES.filter((r) => isActiveTeamKey(r.key) && !u.memberships.some((m) => m.team.key === r.key));
+
+  return (
+    <details className="group rounded-3xl border border-white/10 bg-navy open:border-volt/30">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3">
+        {photo ? (
+          // Stored on our file route; the founder session loads it.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" className="h-10 w-10 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-sm font-semibold">{initials(u)}</span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">
+            {u.firstName} {u.lastName}
+          </span>
+          <span className="block truncate text-xs text-paper/50">{u.email}</span>
+        </span>
+        <span className="flex flex-wrap gap-1">
+          {founder ? <Chip tone="volt">Founder</Chip> : u.role === "TEAM_ADMIN" ? <Chip tone="volt">Team admin</Chip> : null}
+          {roles.map((m) => (
+            <Chip key={m.id}>{m.team.name}</Chip>
+          ))}
+          {lanes.oneTime ? <Chip tone="coral">One video</Chip> : null}
+          {lanes.educational ? <Chip tone="violet">Educational</Chip> : null}
+          {lanes.promotional ? <Chip tone="violet">Promotional</Chip> : null}
+        </span>
+        <span className="text-xs text-paper/40 group-open:hidden">Open</span>
+        <span className="hidden text-xs text-paper/40 group-open:inline">Close</span>
+      </summary>
+
+      <div className="grid gap-4 border-t border-white/10 p-4 lg:grid-cols-[1fr_1.4fr]">
+        <div className="space-y-4">
+          <Panel title="Roles">
+            <div className="flex flex-wrap gap-2">
+              {roles.length === 0 ? <p className="text-xs text-paper/40">No role yet.</p> : null}
+              {roles.map((m) => (
+                <span key={m.id} className="flex items-center gap-1 rounded-full bg-white/5 py-0.5 pl-3 pr-1 text-xs">
+                  {m.team.name}
+                  {founder ? null : (
                     <RemoveRoleButton
                       userId={u.id}
                       teamId={m.teamId}
                       teamName={m.team.name}
                       name={`${u.firstName} ${u.lastName}`}
-                      onlyRole={u.memberships.filter((row) => isActiveTeamKey(row.team.key)).length === 1}
+                      onlyRole={roles.length === 1}
                     />
-                  </div>
-                ))}
-              {ROLES.filter((r) => !u.memberships.some((m) => m.team.key === r.key)).length ? (
-                <form action={addMemberToTeam} className="flex gap-1">
-                  <input type="hidden" name="userId" value={u.id} />
-                  <select name="teamKey" className="rounded-lg bg-ink px-2 py-1 text-xs">
-                    {ROLES.filter((r) => !u.memberships.some((m) => m.team.key === r.key)).map((r) => (
-                      <option key={r.key} value={r.key}>
-                        {r.shortName}
-                      </option>
-                    ))}
-                  </select>
-                  <SubmitButton className="rounded-full border border-volt/40 px-3 py-1 text-xs text-volt">
-                    Add role
-                  </SubmitButton>
-                </form>
-              ) : null}
+                  )}
+                </span>
+              ))}
             </div>
-          </article>
-        ))}
+            {missingRoles.length && !founder ? (
+              <form action={addMemberToTeam} className="mt-3 flex gap-2">
+                <input type="hidden" name="userId" value={u.id} />
+                <select name="teamKey" className="flex-1 rounded-xl border border-white/10 bg-ink px-2 py-1.5 text-xs">
+                  {missingRoles.map((r) => (
+                    <option key={r.key} value={r.key}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+                <SubmitButton className="rounded-full border border-volt/40 px-3 py-1 text-xs text-volt" pendingLabel="Adding…">
+                  Add role
+                </SubmitButton>
+              </form>
+            ) : null}
+          </Panel>
+
+          {founder ? null : (
+            <Panel title="Videos they film">
+              <form action={setVideoLanes} className="space-y-2 text-sm">
+                <input type="hidden" name="userId" value={u.id} />
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" name="lane" value="EDUCATIONAL" defaultChecked={lanes.educational} />
+                  Educational videos <span className="text-xs text-paper/40">(accepts scripts)</span>
+                </label>
+                <label className={`flex items-center gap-2 ${lanes.canSetPromo ? "" : "opacity-50"}`}>
+                  <input
+                    type="checkbox"
+                    name="lane"
+                    value="PROMOTIONAL"
+                    defaultChecked={lanes.promotional}
+                    disabled={!lanes.canSetPromo}
+                  />
+                  Promotional videos
+                </label>
+                {lanes.canSetPromo ? null : (
+                  <p className="text-xs text-paper/40">
+                    Promotional needs an application on file. You added {u.firstName} directly, so only educational works here.
+                  </p>
+                )}
+                {lanes.oneTime ? (
+                  <p className="text-xs text-paper/40">Checking a box moves them off one video and onto full time.</p>
+                ) : null}
+                <SubmitButton className="rounded-full border border-white/15 px-3 py-1 text-xs" pendingLabel="Saving…">
+                  Save videos
+                </SubmitButton>
+              </form>
+            </Panel>
+          )}
+
+          <Panel title="At a glance">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-paper/40">Phone</dt>
+              <dd>{u.phone || "—"}</dd>
+              <dt className="text-paper/40">Grade</dt>
+              <dd>{u.gradeLevel ? GRADE_LABELS[u.gradeLevel] : "—"}</dd>
+              <dt className="text-paper/40">School</dt>
+              <dd>{u.highSchool || "—"}</dd>
+              <dt className="text-paper/40">Joined</dt>
+              <dd>{u.createdAt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd>
+              <dt className="text-paper/40">Last login</dt>
+              <dd>{u.lastLoginAt ? u.lastLoginAt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Never"}</dd>
+            </dl>
+            {u.acceptedApp ? (
+              <Link href={`/admin/applications/${u.acceptedApp.id}`} className="mt-3 inline-block text-xs text-volt underline">
+                Open application {u.acceptedApp.applicationId}
+              </Link>
+            ) : null}
+          </Panel>
+
+          {founder ? null : (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <form action={viewAsMember}>
+                <input type="hidden" name="userId" value={u.id} />
+                <button className="rounded-full bg-volt px-3 py-1.5 font-semibold text-ink">View as {u.firstName}</button>
+              </form>
+              <KickButton userId={u.id} name={`${u.firstName} ${u.lastName}`} />
+            </div>
+          )}
+        </div>
+
+        <Panel title="Details">
+          <MemberEditForm
+            member={{
+              id: u.id,
+              firstName: u.firstName,
+              lastName: u.lastName,
+              email: u.email,
+              phone: u.phone,
+              gradeLevel: u.gradeLevel,
+              highSchool: u.highSchool,
+              cityCounty: u.cityCounty,
+              bio: u.bio,
+              role: u.role,
+            }}
+          />
+        </Panel>
       </div>
-    </section>
+    </details>
+  );
+}
+
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-ink/40 p-4">
+      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-paper/50">{title}</p>
+      {children}
+    </div>
   );
 }

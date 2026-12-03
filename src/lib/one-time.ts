@@ -32,7 +32,9 @@ export async function isOneTimeMember(userId: string, role?: string) {
 
 export async function isPromotionalMember(userId: string, role?: string) {
   const latest = await getMemberLane(userId, role);
-  return Boolean(latest && latest.commitment !== "ONE_TIME" && latest.videoLane === "PROMOTIONAL");
+  return Boolean(
+    latest && latest.commitment !== "ONE_TIME" && (latest.videoLane === "PROMOTIONAL" || latest.videoLane === "BOTH"),
+  );
 }
 
 export async function isEducationalVideoTaker(
@@ -43,6 +45,6 @@ export async function isEducationalVideoTaker(
   if (role === "FOUNDER" || role === "BLITZER") return false;
   const latest = await getMemberLane(userId, role);
   if (latest?.commitment === "ONE_TIME" || latest?.videoLane === "PROMOTIONAL") return false;
-  if (latest?.videoLane === "EDUCATIONAL") return true;
+  if (latest?.videoLane === "EDUCATIONAL" || latest?.videoLane === "BOTH") return true;
   return Boolean(teams?.some((team) => team.key === "VIDEO_CREATOR"));
 }

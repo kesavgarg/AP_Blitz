@@ -31,7 +31,8 @@ export default async function ApplicationDetail({
           {app.firstName} {app.lastName}
         </h1>
         <p className="text-sm text-paper/60">
-          {GRADE_LABELS[app.gradeLevel]} · {app.highSchool} · {app.cityCounty}
+          {GRADE_LABELS[app.gradeLevel]} · {app.highSchool}
+          {app.cityCounty ? ` · ${app.cityCounty}` : ""}
         </p>
         <p className="mt-2 text-sm">
           {app.email} · {app.phone}
@@ -50,6 +51,8 @@ export default async function ApplicationDetail({
         <p className="mt-4 text-sm">
           {app.commitment === "ONE_TIME"
             ? "One video, one time"
+            : app.videoLane === "BOTH"
+              ? "Video taker · educational + promotional"
             : app.videoLane === "PROMOTIONAL"
               ? "Video taker · promotional videos only"
               : app.videoLane === "EDUCATIONAL"
@@ -61,14 +64,16 @@ export default async function ApplicationDetail({
             Answered No to {nos} expectation question{nos > 1 ? "s" : ""}.
           </p>
         ) : null}
-        <div className="mt-6 grid gap-2 text-sm">
-          <p>Keeps the site open for notifications: {app.expectContribute}</p>
-          <p>Understands they can be removed: {app.expectRemoval}</p>
-          <p>Weekly deadline: {app.expectDeadlines}</p>
-        </div>
-        <Section t="AP classes" b={app.apClasses} />
+        {app.deadlineScenario ? (
+          <div className="mt-6 grid gap-2 text-sm">
+            <p>Keeps the site open for notifications: {app.expectContribute}</p>
+            <p>Understands they can be removed: {app.expectRemoval}</p>
+            <p>Weekly deadline: {app.expectDeadlines}</p>
+          </div>
+        ) : null}
+        {app.apClasses ? <Section t="AP classes" b={app.apClasses} /> : null}
         {app.experience ? <Section t="Experience" b={app.experience} /> : null}
-        <Section t="If they miss a deadline" b={app.deadlineScenario} />
+        {app.deadlineScenario ? <Section t="If they miss a deadline" b={app.deadlineScenario} /> : null}
         {app.additionalInfo ? <Section t="Anything else" b={app.additionalInfo} /> : null}
       </article>
       <div className="space-y-4">
