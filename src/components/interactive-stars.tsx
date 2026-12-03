@@ -8,9 +8,11 @@ import { STAR_TILE, STARS } from "@/lib/stars";
 // same stars in the same places, and pulls the ones near the cursor together.
 const TILE_PX = 560;
 const SCALE = TILE_PX / STAR_TILE;
-const PULL_RADIUS = 150; // px around the cursor that feel it
-const PULL = 0.38; // share of the way a star right at the cursor moves toward it
-const EASE = 0.12; // per frame at 60 fps; lower is floatier
+const PULL_RADIUS = 230; // px around the cursor that feel it
+const PULL = 0.72; // share of the way a star near the cursor moves toward it
+const STIFF = 190; // spring strength: higher snaps in faster, like a magnet
+const DAMP = 13; // below 2·√STIFF, so stars overshoot a touch and wobble like water
+const DRAG = 0.03; // how much the cursor's motion sweeps nearby stars along
 
 /** Finds the star background on the page and makes its stars react to the cursor. */
 export function InteractiveStars() {
@@ -41,8 +43,9 @@ function StarCanvas({ host }: { host: HTMLElement }) {
     host.classList.add("stars-live");
 
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    const offsets = new Map<number, { x: number; y: number }>();
-    const pointer = { x: -1e4, y: -1e4, on: false };
+    const offsets = new Map<number, { x: number; y: number; vx: number; vy: number }>();
+    const pointer = { x: -1e4, y: -1e4, vx: 0, vy: 0, on: false, t: 0 };
+    let lastFrame = 0;
     let raf = 0;
     let w = 0;
     let h = 0;
@@ -58,8 +61,16 @@ function StarCanvas({ host }: { host: HTMLElement }) {
     };
 
     // One frame: draw every star in view, easing each toward its pulled spot.
-    const draw = () => {
+    const draw = (now: number) => {
       raf = 0;
+      const dt = Math.min(1 / 30, lastFrame ? (now - lastFrame) / 1000 : 1 / 60);
+      lastFrame = now;
+      // the cursor's sweep fades quickly once it stops
+      const fade = Math.exp(-dt * 10);
+      pointer.vx *= fade;
+      pointer.vy *= fade;
+      const sweep = Math.hypot(pointer.vx, pointer.vy) * DRAG;
+      const cap = sweep > 36 ? 36 / sweep : 1; // never fling stars more than ~36px
       const rect = host.getBoundingClientRect();
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -83,24 +94,30 @@ function StarCanvas({ host }: { host: HTMLElement }) {
               const dy = pointer.y - by;
               const d = Math.hypot(dx, dy);
               if (d < PULL_RADIUS) {
+                // smooth falloff: strong near the cursor, fading to nothing at the edge
                 const f = 1 - d / PULL_RADIUS;
-                const k = PULL * f * f;
-                tox = dx * k;
-                toy = dy * k;
+                const k = PULL * f * f * (3 - 2 * f);
+                tox = dx * k + pointer.vx * DRAG * cap * f;
+                toy = dy * k + pointer.vy * DRAG * cap * f;
               }
             }
             let o = offsets.get(key);
             if (!o && (tox !== 0 || toy !== 0)) {
-              o = { x: 0, y: 0 };
+              o = { x: 0, y: 0, vx: 0, vy: 0 };
               offsets.set(key, o);
             }
             let x = bx;
             let y = by;
             if (o) {
-              o.x += (tox - o.x) * EASE;
-              o.y += (toy - o.y) * EASE;
-              if (Math.abs(tox - o.x) > 0.05 || Math.abs(toy - o.y) > 0.05) moving = true;
-              if (tox === 0 && toy === 0 && Math.abs(o.x) < 0.05 && Math.abs(o.y) < 0.05) offsets.delete(key);
+              // spring toward the pulled spot, slightly underdamped for a liquid wobble
+              o.vx += ((tox - o.x) * STIFF - o.vx * DAMP) * dt;
+              o.vy += ((toy - o.y) * STIFF - o.vy * DAMP) * dt;
+              o.x += o.vx * dt;
+              o.y += o.vy * dt;
+              const settled =
+                Math.abs(tox - o.x) < 0.05 && Math.abs(toy - o.y) < 0.05 && Math.abs(o.vx) < 0.5 && Math.abs(o.vy) < 0.5;
+              if (!settled) moving = true;
+              if (tox === 0 && toy === 0 && settled) offsets.delete(key);
               else seen.add(key);
               x += o.x;
               y += o.y;
@@ -116,7 +133,8 @@ function StarCanvas({ host }: { host: HTMLElement }) {
       // stars that scrolled out of view drop their pull
       for (const key of offsets.keys()) if (!seen.has(key)) offsets.delete(key);
       ctx.globalAlpha = 1;
-      if (moving) schedule();
+      if (moving || Math.abs(pointer.vx) + Math.abs(pointer.vy) > 2) schedule();
+      else lastFrame = 0;
     };
 
     function schedule() {
@@ -125,6 +143,14 @@ function StarCanvas({ host }: { host: HTMLElement }) {
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
+      const now = performance.now();
+      const el = (now - pointer.t) / 1000;
+      if (pointer.on && el > 0 && el < 0.1) {
+        const k = Math.min(1, el * 20);
+        pointer.vx += ((e.clientX - pointer.x) / el - pointer.vx) * k;
+        pointer.vy += ((e.clientY - pointer.y) / el - pointer.vy) * k;
+      }
+      pointer.t = now;
       pointer.x = e.clientX;
       pointer.y = e.clientY;
       pointer.on = true;
@@ -132,6 +158,8 @@ function StarCanvas({ host }: { host: HTMLElement }) {
     };
     const onLeave = () => {
       pointer.on = false;
+      pointer.vx = 0;
+      pointer.vy = 0;
       schedule();
     };
 

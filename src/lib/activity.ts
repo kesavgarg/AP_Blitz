@@ -104,12 +104,20 @@ export async function notifyMany(
   await Promise.all(fresh.map((id) => deliverPush(id, payload)));
 }
 
-export async function nextApplicationId() {
+export async function nextApplicationId(bump = 0) {
   const year = new Date().getFullYear();
-  const count = await prisma.application.count({
+  // Numbered after the highest ID this year, not the count: deleted applications
+  // would otherwise make the next ID collide with one that still exists.
+  const rows = await prisma.application.findMany({
     where: { applicationId: { startsWith: `APB-${year}-` } },
+    select: { applicationId: true },
   });
-  return `APB-${year}-${String(count + 1).padStart(4, "0")}`;
+  let max = 0;
+  for (const row of rows) {
+    const n = Number(row.applicationId.slice(`APB-${year}-`.length));
+    if (Number.isFinite(n)) max = Math.max(max, n);
+  }
+  return `APB-${year}-${String(max + 1 + bump).padStart(4, "0")}`;
 }
 
 export async function nextContentId() {
