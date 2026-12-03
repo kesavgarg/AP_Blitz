@@ -84,39 +84,49 @@ export async function submitApplication(
     return { error: err instanceof Error ? err.message : "That photo could not be saved. Use a JPG or PNG." };
   }
 
-  const applicationId = await nextApplicationId();
-  let created: { id: string };
-  try {
-    created = await prisma.application.create({
-      data: {
-        applicationId,
-        firstName: data.firstName,
-        lastName: data.lastName,
-        gradeLevel: data.gradeLevel,
-        highSchool: data.highSchool,
-        cityCounty: data.cityCounty ?? "",
-        email: data.email.toLowerCase(),
-        phone: data.phone,
-        apClasses: data.apClasses ?? "",
-        firstChoice: lane.team,
-        secondChoice: lane.team,
-        experience: data.experience || null,
-        expectContribute: data.keepSiteOpen ?? "YES",
-        expectRespond: "YES",
-        expectRemoval: data.canBeRemoved ?? "YES",
-        expectConduct: "YES",
-        expectDeadlines: data.weeklyDeadline ?? "YES",
-        deadlineScenario: data.deadlineScenario ?? "",
-        additionalInfo: data.additionalInfo || null,
-        photoUrl,
-        commitment: lane.commitment,
-        videoLane: lane.choosesVideos ? String(data.videoLane) : "",
-      },
-      select: { id: true },
-    });
-  } catch (err) {
-    console.error("[apply:create]", err);
-    return { error: "The application did not save. Try a smaller photo, then submit again." };
+  let applicationId = "";
+  let created: { id: string } | null = null;
+  let lastErr: unknown = null;
+  // Two people applying at once can pick the same ID; try the next one.
+  for (let attempt = 0; attempt < 5 && !created; attempt++) {
+    applicationId = await nextApplicationId(attempt);
+    try {
+      created = await prisma.application.create({
+        data: {
+          applicationId,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          gradeLevel: data.gradeLevel,
+          highSchool: data.highSchool,
+          cityCounty: data.cityCounty ?? "",
+          email: data.email.toLowerCase(),
+          phone: data.phone,
+          apClasses: data.apClasses ?? "",
+          firstChoice: lane.team,
+          secondChoice: lane.team,
+          experience: data.experience || null,
+          expectContribute: data.keepSiteOpen ?? "YES",
+          expectRespond: "YES",
+          expectRemoval: data.canBeRemoved ?? "YES",
+          expectConduct: "YES",
+          expectDeadlines: data.weeklyDeadline ?? "YES",
+          deadlineScenario: data.deadlineScenario ?? "",
+          additionalInfo: data.additionalInfo || null,
+          photoUrl,
+          commitment: lane.commitment,
+          videoLane: lane.choosesVideos ? String(data.videoLane) : "",
+        },
+        select: { id: true },
+      });
+    } catch (err) {
+      lastErr = err;
+      const dup = typeof err === "object" && err !== null && (err as { code?: string }).code === "P2002";
+      if (!dup) break;
+    }
+  }
+  if (!created) {
+    console.error("[apply:create]", lastErr);
+    return { error: "The application did not save. Please submit again in a minute." };
   }
 
   try {
