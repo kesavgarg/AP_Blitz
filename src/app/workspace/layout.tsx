@@ -85,6 +85,8 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
 
   const roleLabel = oneTime
     ? "One video"
+    : promotional && educational
+      ? "Educational + promotional"
     : promotional
       ? "Promotional videos"
       : educational

@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { applicationSchema } from "@/lib/validations";
+import { applicationSchema, oneVideoApplicationSchema } from "@/lib/validations";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { revalidatePath } from "next/cache";
 import { logActivity, nextApplicationId, notify } from "@/lib/activity";
@@ -30,22 +30,24 @@ export async function submitApplication(
   ]);
   if (!byIp.ok || !byAccount.ok) return { error: "Too many applications from this network. Try later." };
 
-  const parsed = applicationSchema.safeParse({
+  const oneVideo = formData.get("lane") === "one-video";
+  const optionalYes = (name: string) => formData.get(name) || (oneVideo ? undefined : null);
+  const parsed = (oneVideo ? oneVideoApplicationSchema : applicationSchema).safeParse({
     firstName: formData.get("firstName"),
     lastName: formData.get("lastName"),
     gradeLevel: formData.get("gradeLevel"),
     highSchool: formData.get("highSchool"),
-    cityCounty: formData.get("cityCounty"),
+    cityCounty: formData.get("cityCounty") ?? (oneVideo ? "" : null),
     email: formData.get("email"),
     phone: formData.get("phone"),
-    apClasses: formData.get("apClasses"),
+    apClasses: formData.get("apClasses") ?? (oneVideo ? "" : null),
     lane: formData.get("lane"),
     videoLane: formData.get("videoLane") || "",
     experience: formData.get("experience") || "",
-    keepSiteOpen: formData.get("keepSiteOpen"),
-    canBeRemoved: formData.get("canBeRemoved"),
-    weeklyDeadline: formData.get("weeklyDeadline"),
-    deadlineScenario: formData.get("deadlineScenario"),
+    keepSiteOpen: optionalYes("keepSiteOpen"),
+    canBeRemoved: optionalYes("canBeRemoved"),
+    weeklyDeadline: optionalYes("weeklyDeadline"),
+    deadlineScenario: formData.get("deadlineScenario") ?? (oneVideo ? "" : null),
     additionalInfo: formData.get("additionalInfo") || "",
   });
 
@@ -59,7 +61,7 @@ export async function submitApplication(
   const data = parsed.data;
   const lane = getApplyLane(data.lane);
   if (!lane) return { error: "Pick a role." };
-  if (data.keepSiteOpen !== "YES" || data.canBeRemoved !== "YES" || data.weeklyDeadline !== "YES") {
+  if (!oneVideo && (data.keepSiteOpen !== "YES" || data.canBeRemoved !== "YES" || data.weeklyDeadline !== "YES")) {
     return { error: "You have to agree to all three of those to apply." };
   }
   if (lane.choosesVideos && data.videoLane !== "EDUCATIONAL" && data.videoLane !== "PROMOTIONAL") {
@@ -92,19 +94,19 @@ export async function submitApplication(
         lastName: data.lastName,
         gradeLevel: data.gradeLevel,
         highSchool: data.highSchool,
-        cityCounty: data.cityCounty,
+        cityCounty: data.cityCounty ?? "",
         email: data.email.toLowerCase(),
         phone: data.phone,
-        apClasses: data.apClasses,
+        apClasses: data.apClasses ?? "",
         firstChoice: lane.team,
         secondChoice: lane.team,
         experience: data.experience || null,
-        expectContribute: data.keepSiteOpen,
+        expectContribute: data.keepSiteOpen ?? "YES",
         expectRespond: "YES",
-        expectRemoval: data.canBeRemoved,
+        expectRemoval: data.canBeRemoved ?? "YES",
         expectConduct: "YES",
-        expectDeadlines: data.weeklyDeadline,
-        deadlineScenario: data.deadlineScenario,
+        expectDeadlines: data.weeklyDeadline ?? "YES",
+        deadlineScenario: data.deadlineScenario ?? "",
         additionalInfo: data.additionalInfo || null,
         photoUrl,
         commitment: lane.commitment,

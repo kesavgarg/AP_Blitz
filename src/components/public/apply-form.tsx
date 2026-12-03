@@ -128,14 +128,15 @@ const FIELD_LABELS: Record<string, string> = {
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
 
 /** Checks the whole form at once so every missing answer is flagged together. */
-function findProblems(data: FormData, choosesVideos: boolean): Errors {
+/** One-video applicants only answer the short list: who they are, the role, experience, anything else. */
+function findProblems(data: FormData, choosesVideos: boolean, oneVideo: boolean): Errors {
   const text = (name: string) => String(data.get(name) ?? "").trim();
   const errors: Errors = {};
   if (!text("firstName")) errors.firstName = "Add your first name.";
   if (!text("lastName")) errors.lastName = "Add your last name.";
   if (!text("gradeLevel")) errors.gradeLevel = "Pick your grade.";
   if (!text("highSchool")) errors.highSchool = "Add your high school.";
-  if (!text("cityCounty")) errors.cityCounty = "Add your city or county.";
+  if (!oneVideo && !text("cityCounty")) errors.cityCounty = "Add your city or county.";
   const email = text("email");
   if (!email) errors.email = "Add your email.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "That email doesn't look right.";
@@ -144,9 +145,10 @@ function findProblems(data: FormData, choosesVideos: boolean): Errors {
   else if (phone.length < 7) errors.phone = "That phone number looks too short.";
   const photo = data.get("photo");
   if (!(photo instanceof File) || photo.size < 1) errors.photo = "Upload a photo of yourself.";
-  if (text("apClasses").length < 2) errors.apClasses = "List your AP classes.";
   if (!text("lane")) errors.lane = "Pick a role.";
   if (choosesVideos && !text("videoLane")) errors.videoLane = "Pick educational or promotional.";
+  if (oneVideo) return errors;
+  if (text("apClasses").length < 2) errors.apClasses = "List your AP classes.";
   for (const name of ["keepSiteOpen", "canBeRemoved", "weeklyDeadline"]) {
     const answer = text(name);
     if (!answer) errors[name] = "Answer this one.";
@@ -183,6 +185,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
   );
   const [checked, setChecked] = useState(false);
   const chosen = APPLY_LANES.find((item) => item.id === lane);
+  const oneVideo = lane === "one-video";
   const alertRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -198,7 +201,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
     // Sending it ourselves stops React from clearing the form when there's an error.
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const problems = findProblems(data, Boolean(chosen?.choosesVideos));
+    const problems = findProblems(data, Boolean(chosen?.choosesVideos), oneVideo);
     setChecked(true);
     setErrors(problems);
     const first = FIELD_ORDER.find((name) => problems[name]);
@@ -240,7 +243,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
             <ErrorText message={errors.gradeLevel} />
           </label>
           <Field label="High school *" name="highSchool" error={errors.highSchool} />
-          <Field label="City / County *" name="cityCounty" error={errors.cityCounty} />
+          {oneVideo ? null : <Field label="City / County *" name="cityCounty" error={errors.cityCounty} />}
           <Field label="Personal email *" name="email" type="email" autoComplete="email" error={errors.email} />
           <Field label="Phone number *" name="phone" type="tel" autoComplete="tel" error={errors.phone} />
           <p className="-mt-2 text-xs text-muted md:col-span-2">
@@ -255,6 +258,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
         </div>
       </section>
 
+      {oneVideo ? null : (
       <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan">Academic</p>
         <h2 className="mt-2 font-display text-2xl">What APs are you in?</h2>
@@ -265,6 +269,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
           <ErrorText message={errors.apClasses} />
         </label>
       </section>
+      )}
 
       <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet">Role</p>
@@ -322,6 +327,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
         <textarea name="experience" rows={5} className={`${inputClass} mt-4`} />
       </section>
 
+      {oneVideo ? null : (
       <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Before you apply</p>
         <h2 className="mt-2 font-display text-2xl">Read this.</h2>
@@ -351,6 +357,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
           <ErrorText message={errors.deadlineScenario} />
         </label>
       </section>
+      )}
 
       <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
         <h2 className="font-display text-2xl">Anything else?</h2>

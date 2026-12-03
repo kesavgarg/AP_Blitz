@@ -144,6 +144,8 @@ function Section({
                 <td className="px-4 py-3">
                   {app.commitment === "ONE_TIME"
                     ? "One video"
+                    : app.videoLane === "BOTH"
+                      ? "Video taker · educational + promotional"
                     : app.videoLane === "PROMOTIONAL"
                       ? "Promotional videos"
                       : app.videoLane === "EDUCATIONAL"
