@@ -25,7 +25,7 @@ function byteRange(size: number, header: string | null) {
 function fileHeaders(mimeType: string, filename: string, size: number, part: { start: number; end: number } | null) {
   const headers = new Headers();
   headers.set("Content-Type", mimeType);
-  headers.set("Content-Disposition", `${mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf" ? "inline" : "attachment"}; filename="${filename}"`);
+  headers.set("Content-Disposition", `${mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf" ? "inline" : "attachment"}; filename="${filename.replace(/[^\x20-\x7e]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Cache-Control", "private, max-age=3600");
   headers.set("Accept-Ranges", "bytes");

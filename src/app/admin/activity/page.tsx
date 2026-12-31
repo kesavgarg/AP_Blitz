@@ -1,6 +1,6 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { requireFounder } from "@/lib/auth";
-import { formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Activity" };
 
@@ -39,7 +39,7 @@ export default async function ActivityPage({
           {logs.map((l) => (
             <p key={l.id} className="rounded-2xl border border-white/10 bg-navy px-4 py-3 text-sm">
               {l.action}
-              <span className="ml-2 text-xs text-paper/40">{formatDateTime(l.createdAt)}</span>
+              <span className="ml-2 text-xs text-paper/40">{formatStamp(l.createdAt)}</span>
             </p>
           ))}
         </div>

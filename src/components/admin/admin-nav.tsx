@@ -30,7 +30,7 @@ export function AdminNav({ links }: { links: { href: string; label: string; badg
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-sm font-medium",
+                  "inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium",
                   active ? "bg-white/14 text-paper" : "text-paper/70 hover:text-paper",
                 )}
               >

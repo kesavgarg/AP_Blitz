@@ -1,10 +1,10 @@
 export const SUBJECT_LOGOS: Record<string, string> = {
-  "ap-human-geography": "/logo-hug.png",
-  "ap-world-history": "/logo-world.png",
-  "ap-psychology": "/logo-psych.png",
+  "ap-human-geography": "/logo-hug.webp",
+  "ap-world-history": "/logo-world.webp",
+  "ap-psychology": "/logo-psych.webp",
 };
 
-export const PROMOTIONAL_LOGO = "/logo-promotional.png";
+export const PROMOTIONAL_LOGO = "/logo-promotional.webp";
 
 export type SubjectIcon =
   | "geo"

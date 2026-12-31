@@ -6,6 +6,8 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Requests" };
+
 export default async function RequestsPage() {
   const user = await requireUser();
   const [subjects, mine] = await Promise.all([

@@ -1,7 +1,7 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/auth";
 import { markNotificationsRead } from "@/actions/logs";
-import { formatDateTime } from "@/lib/utils";
 import Link from "next/link";
 import { PushSettings } from "@/components/notifications/push-settings";
 import { PreferenceForm } from "@/components/notifications/preference-form";
@@ -46,7 +46,7 @@ export default async function NotificationsPage() {
           >
             <p className="font-medium">{n.title}</p>
             <p className="text-sm opacity-80">{n.body}</p>
-            <p className="mt-1 text-xs opacity-50">{formatDateTime(n.createdAt)}</p>
+            <p className="mt-1 text-xs opacity-50">{formatStamp(n.createdAt)}</p>
           </Link>
         ))}
       </div>

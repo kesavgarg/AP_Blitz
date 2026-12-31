@@ -4,10 +4,12 @@ import { isFounder, requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { finishAcceptedScript, returnAcceptedScript, submitRawVideo } from "@/actions/content";
+import { sayTime, spokenSeconds } from "@/lib/script-time";
 import { shortTitle, unitLabel, unitOf } from "@/lib/script-order";
 import { ScriptBody } from "@/components/workspace/script-body";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Icon } from "@/components/ui/icon";
 import { VelourButton } from "@/components/ui/velour-button";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +90,7 @@ export default async function AcceptedScriptsPage({ searchParams }: { searchPara
                     {script ? shortTitle(script) : item.title}
                   </span>
                   <span className="mt-1 block text-sm text-ink/60">
-                    {[item.apSubject, founder && video.creatorId ? (creatorName.get(video.creatorId) ?? "A video maker") : null]
+                    {[item.apSubject, founder && video.creatorId ? (creatorName.get(video.creatorId) ?? "A video maker") : null, script?.body.trim() ? `about ${sayTime(spokenSeconds(script.body))} to say` : null]
                       .filter(Boolean)
                       .join(", ")}
                   </span>
@@ -97,6 +99,11 @@ export default async function AcceptedScriptsPage({ searchParams }: { searchPara
               </summary>
 
               <div className="mt-6 border-t border-black/10 pt-6">
+                {script ? (
+                  <Link href={`/workspace/prompter/${script.id}`} className="mb-6 inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink">
+                    <Icon name="camera" /> Open the teleprompter
+                  </Link>
+                ) : null}
                 {script ? <ScriptBody body={script.body} /> : <p className="text-ink/60">The script for this was deleted.</p>}
               </div>
 

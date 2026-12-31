@@ -20,7 +20,7 @@ export default async function WorkspaceHome() {
   ]);
   const writes = canWriteScripts(user);
 
-  const [tasks, announcements, accepted, scriptCounts] = await Promise.all([
+  const [tasks, announcements, accepted, scriptCounts, finished] = await Promise.all([
     prisma.task.findMany({
       where: { assigneeId: user.id, status: { not: "COMPLETED" } },
       orderBy: { deadline: "asc" },
@@ -39,6 +39,7 @@ export default async function WorkspaceHome() {
         })
       : [],
     prisma.script.groupBy({ by: ["status"], _count: true }),
+    educational ? prisma.video.count({ where: { creatorId: user.id, creatorStatus: "done" } }) : 0,
   ]);
   const count = (...keys: string[]) =>
     scriptCounts.filter((row) => keys.includes(row.status)).reduce((sum, row) => sum + row._count, 0);
@@ -92,6 +93,11 @@ export default async function WorkspaceHome() {
   return (
     <div data-stagger className="mx-auto max-w-5xl">
       <h1 className="font-display text-[2.05rem] leading-[1.05] text-ink md:text-5xl">Hey {user.firstName}.</h1>
+      {finished ? (
+        <p className="mt-2 text-lg text-ink/70">
+          You&apos;ve finished <strong className="text-volt">{finished} {finished === 1 ? "video" : "videos"}</strong> for AP Blitz.
+        </p>
+      ) : null}
 
       <section className="glass mt-7 flex flex-wrap items-center justify-between gap-6 rounded-[2.2rem] p-7 md:p-10">
         <div className="min-w-0 max-w-xl">

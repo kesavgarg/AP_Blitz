@@ -5,12 +5,11 @@ import { PwaRegister } from "@/components/pwa-register";
 import { InteractiveStars } from "@/components/interactive-stars";
 import { LiquidGlass } from "@/components/fx/liquid-glass";
 import { SiteMotion } from "@/components/fx/site-motion";
+import { SITE_URL } from "@/lib/site";
 import { bodyFont, displayFont, wordmarkFont } from "@/lib/fonts";
 
-const siteUrl = process.env.APP_URL?.trim() || "https://www.apblitz.com";
-
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "AP Blitz — your AP classes, explained by students",
     template: "%s · AP Blitz",
@@ -19,16 +18,20 @@ export const metadata: Metadata = {
     "AP Blitz makes free AP review videos and resources so students can understand hard concepts and prepare for exams.",
   applicationName: "AP Blitz",
   icons: {
-    icon: [{ url: "/logo-ap-blitz.png", type: "image/png" }],
-    apple: [{ url: "/logo-ap-blitz.png" }],
-    shortcut: ["/logo-ap-blitz.png"],
+    icon: [
+      { url: "/icon-48.png", type: "image/png", sizes: "48x48" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
+    apple: [{ url: "/icon-apple.png", sizes: "180x180" }],
   },
   openGraph: {
+    type: "website",
+    siteName: "AP Blitz",
     title: "AP Blitz",
     description: "Your AP classes. Explained by students, for students.",
-    siteName: "AP Blitz",
-    images: [{ url: "/logo-ap-blitz.png", alt: "AP Blitz" }],
+    images: [{ url: "/share/ap-blitz.jpg", width: 1200, height: 630, alt: "AP Blitz" }],
   },
+  twitter: { card: "summary_large_image" },
   appleWebApp: {
     capable: true,
     title: "AP Blitz",

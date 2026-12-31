@@ -1,7 +1,7 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { requireFounder } from "@/lib/auth";
 import { revokeSessionAction } from "@/actions/admin";
-import { formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Sessions" };
 
@@ -31,7 +31,7 @@ export default async function SessionsPage() {
               </p>
               <p className="text-xs text-paper/50">{session.user.email}</p>
               <p className="mt-1 text-xs text-paper/40">
-                {session.ip || "IP unknown"} · {session.userAgent || "Device unknown"} · {formatDateTime(session.createdAt)}
+                {session.ip || "IP unknown"} · {session.userAgent || "Device unknown"} · {formatStamp(session.createdAt)}
               </p>
             </div>
             <form action={revokeSessionAction}>

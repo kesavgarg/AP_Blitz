@@ -5,6 +5,8 @@ import { toggleSavedVideoAction } from "@/actions/student";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Saved videos" };
+
 export default async function SavedPage() {
   const user = await requireUser();
   const saved = await prisma.savedVideo.findMany({

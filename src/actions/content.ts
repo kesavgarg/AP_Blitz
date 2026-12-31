@@ -128,7 +128,7 @@ export async function saveScript(formData: FormData) {
   const user = await requireTeam();
   const id = String(formData.get("id") || "");
   const title = String(formData.get("title") || "").trim();
-  const body = String(formData.get("body") || "");
+  const body = String(formData.get("body") || "").replace(/\r\n?/g, "\n");
   const apSubject = String(formData.get("apSubject") || "") || null;
   const apUnit = String(formData.get("apUnit") || "") || null;
   const submit = formData.get("submit") === "true";

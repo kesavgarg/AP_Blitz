@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { RegisterToWatchMore } from "@/components/public/guest-watch";
-import { markGuestDeclined, readGuestVideo, rememberGuestVideo, watchIdFromPath } from "@/lib/guest-watch";
+import { markGuestDeclined, rememberGuestVideo, VIDEO_KEY, watchIdFromPath } from "@/lib/guest-watch";
+import { useStored } from "@/lib/use-stored";
 
 const KEY = "apblitz-blitzer-prompt";
 
@@ -16,10 +17,13 @@ function isLibraryDestination(raw: string) {
 export function BlitzerPrompt({
   ask,
   limited = false,
+  banner = true,
   children,
 }: {
   ask: boolean;
   limited?: boolean;
+  /** The watch page shows its own message, so it turns this one off. */
+  banner?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -27,18 +31,16 @@ export function BlitzerPrompt({
   const panelRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [href, setHref] = useState<string | null>(null);
-  const [locked, setLocked] = useState(false);
-
-  useEffect(() => {
-    if (!limited) return;
-    setLocked(Boolean(readGuestVideo()));
-  }, [limited]);
+  const locked = Boolean(useStored(VIDEO_KEY)[0]) && limited;
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
     return () => {
+      window.removeEventListener("keydown", onKey);
       previous?.focus();
     };
   }, [open]);
@@ -62,7 +64,6 @@ export function BlitzerPrompt({
       const videoId = href ? watchIdFromPath(href) : null;
       if (videoId) {
         rememberGuestVideo(videoId);
-        setLocked(true);
       }
     } else {
       window.sessionStorage.setItem(KEY, "1");
@@ -73,7 +74,7 @@ export function BlitzerPrompt({
 
   return (
     <div onClickCapture={onClickCapture}>
-      {locked ? (
+      {locked && banner ? (
         <div className="mx-auto max-w-6xl px-4 pt-4">
           <RegisterToWatchMore />
         </div>

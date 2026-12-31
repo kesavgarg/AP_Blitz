@@ -1,10 +1,10 @@
-const CACHE = "apblitz-offline-v2";
+const CACHE = "apblitz-offline-v3";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(["/offline.html", "/logo-ap-blitz.png"]))
+      .then((cache) => cache.addAll(["/offline.html", "/icon-192.png"]))
       .then(() => self.skipWaiting()),
   );
 });
@@ -31,8 +31,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/logo-ap-blitz.png",
-      badge: "/logo-ap-blitz.png",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
       data: { href: data.href || "/" },
     }),
   );

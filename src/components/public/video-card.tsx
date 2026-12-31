@@ -1,11 +1,15 @@
+import { formatStampDay } from "@/lib/eastern";
 import Link from "next/link";
 import { PROMOTIONAL_LOGO, SUBJECT_LOGOS } from "@/lib/subjects";
+import { formatTimestamp } from "@/lib/videos";
 import { SubjectArt } from "@/components/public/subject-art";
-import { formatDate } from "@/lib/utils";
 
 export function VideoCard({
   video,
+  seen,
 }: {
+  /** The signed-in student already opened this one. */
+  seen?: boolean;
   video: {
     id: string;
     title: string;
@@ -14,6 +18,7 @@ export function VideoCard({
     thumbnailUrl: string | null;
     platform: string;
     unit: string | null;
+    durationSeconds?: number | null;
     publishedAt: Date | null;
     promotional?: boolean;
     subject: { name: string; color: string; ink: string; slug?: string; icon?: string };
@@ -33,7 +38,7 @@ export function VideoCard({
         {logo ? (
           // Same full-bleed mark on every video in a subject.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+          <img loading="lazy" decoding="async" src={logo} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
         ) : (
           <div className="grid h-full place-items-center" style={{ color: video.subject.ink }}>
             <SubjectArt icon={video.subject.icon || "book"} />
@@ -42,13 +47,17 @@ export function VideoCard({
         <span className="absolute left-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">
           {video.promotional ? "Promotional" : video.subject.name}
         </span>
+        {seen ? <span className="absolute right-3 top-3 z-10 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">Watched</span> : null}
+        {video.durationSeconds ? (
+          <span className="absolute bottom-3 right-3 z-10 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white">{formatTimestamp(video.durationSeconds)}</span>
+        ) : null}
       </div>
       <div className="p-4">
         <h3 className="font-display text-xl leading-tight group-hover:text-volt">{video.title}</h3>
         {video.unit ? <p className="mt-1 text-xs font-semibold text-volt">{video.unit}</p> : null}
         {video.description ? <p className="mt-2 line-clamp-2 text-sm text-muted">{video.description}</p> : null}
-        <p className="mt-3 text-xs text-paper/45">
-          {video.publishedAt ? formatDate(video.publishedAt) : "Draft"} · {video.platform}
+        <p className="mt-3 text-xs text-paper/60">
+          {video.publishedAt ? formatStampDay(video.publishedAt) : "Draft"}
         </p>
       </div>
     </Link>

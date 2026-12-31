@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Verify your email" };
+
 export default async function VerifyEmailPage({
   searchParams,
 }: {

@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "@/components/brand";
+import { SearchButton } from "@/components/public/search-dialog";
 import { cn } from "@/lib/utils";
 
 export function PublicHeader({ signedIn, accountHref }: { signedIn: boolean; accountHref: string }) {
   const path = usePathname();
   const links = [
     { href: "/videos", label: "Videos" },
+    { href: "/exams", label: "Exams" },
     { href: "/join", label: "Join" },
     { href: "/about", label: "About" },
   ];
@@ -26,9 +28,10 @@ export function PublicHeader({ signedIn, accountHref }: { signedIn: boolean; acc
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-full px-2.5 py-2 text-sm font-medium sm:px-4",
+                  "rounded-full px-2 py-2 text-sm font-medium sm:px-4",
                   // Room for the wider account button on a phone.
-                  signedIn && link.href === "/about" && "max-sm:hidden",
+                  link.href === "/about" && "max-sm:hidden",
+                  link.href === "/join" && (signedIn ? "max-sm:hidden" : "max-[374px]:hidden"),
                   active ? "bg-white/12 text-paper" : "text-paper/70 hover:text-paper",
                 )}
               >
@@ -36,7 +39,8 @@ export function PublicHeader({ signedIn, accountHref }: { signedIn: boolean; acc
               </Link>
             );
           })}
-          <Link href={signedIn ? accountHref : "/login"} className="velour ml-1 !px-4 !py-2.5 !text-sm">
+          <SearchButton className="max-sm:h-9 max-sm:w-9" />
+          <Link href={signedIn ? accountHref : "/login"} className="velour ml-0.5 shrink-0 !px-3.5 !py-2.5 !text-sm sm:ml-1 sm:!px-4">
             {signedIn ? (accountHref.startsWith("/student") ? "Dashboard" : "Workspace") : "Log in"}
           </Link>
         </nav>

@@ -1,7 +1,7 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireUser } from "@/lib/auth";
 import { moveContentStage } from "@/actions/pipeline";
-import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -46,7 +46,7 @@ export default async function CompletedPage({
             <h2 className="font-display text-2xl text-ink">{item.title}</h2>
             <p className="text-sm text-ink/60">
               {item.apSubject || "No subject"}
-              {item.completedAt ? ` · completed ${formatDateTime(item.completedAt)}` : ""}
+              {item.completedAt ? ` · completed ${formatStamp(item.completedAt)}` : ""}
               {item.completedBy ? ` by ${item.completedBy.firstName}` : ""}
             </p>
             {item.history.length ? (

@@ -1,3 +1,4 @@
+import { formatStamp } from "@/lib/eastern";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireUser } from "@/lib/auth";
@@ -11,7 +12,6 @@ import {
   updateChapterAction,
 } from "@/actions/library";
 import { formatTimestamp } from "@/lib/videos";
-import { formatDateTime } from "@/lib/utils";
 import { WatchPlayer } from "@/components/public/watch-player";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function EditVideoPage({
     include: {
       subject: true,
       chapters: { orderBy: [{ sortOrder: "asc" }, { seconds: "asc" }] },
-      events: { orderBy: { createdAt: "desc" }, take: 12, include: { user: true } },
+      events: { where: { action: { not: "watched" } }, orderBy: { createdAt: "desc" }, take: 12, include: { user: true } },
     },
   });
   if (!video) notFound();
@@ -155,7 +155,7 @@ export default async function EditVideoPage({
         <h2 className="font-display text-2xl">History</h2>
         <ul className="mt-3 space-y-1 text-sm text-ink/60">
           {video.events.map((event) => (
-            <li key={event.id}>{formatDateTime(event.createdAt)} · {event.user?.firstName || "Someone"} · {event.action}</li>
+            <li key={event.id}>{formatStamp(event.createdAt)} · {event.user?.firstName || "Someone"} · {event.action}</li>
           ))}
         </ul>
       </section>

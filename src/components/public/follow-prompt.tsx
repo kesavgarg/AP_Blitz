@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 
 const YES = "apblitz-ig-follow";
 const SEEN = "apblitz-ig-follow-seen";
-const QUIET = ["/apply", "/register", "/login", "/forgot-password", "/reset-password", "/setup-account"];
+const QUIET = ["/apply", "/register", "/login", "/forgot-password", "/reset-password", "/setup-account", "/videos/watch"];
 
 export function FollowPrompt({ instagramUrl }: { instagramUrl?: string }) {
   const path = usePathname();
@@ -25,6 +25,13 @@ export function FollowPrompt({ instagramUrl }: { instagramUrl?: string }) {
     }, wait);
     return () => window.clearTimeout(timer);
   }, [instagramUrl, path]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   if (!open || !instagramUrl) return null;
 
@@ -47,6 +54,9 @@ export function FollowPrompt({ instagramUrl }: { instagramUrl?: string }) {
           <a href={instagramUrl} className="rounded-full border border-white/15 px-4 py-3 text-center font-semibold">
             No, take me to Instagram
           </a>
+          <button type="button" onClick={() => setOpen(false)} className="rounded-full px-4 py-3 text-sm text-paper/70">
+            Not now
+          </button>
         </div>
       </div>
     </div>

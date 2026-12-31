@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const metadata = { title: "Apply to join" };
+
 export default function StudentApplyPage() {
   return (
     <div className="max-w-2xl">

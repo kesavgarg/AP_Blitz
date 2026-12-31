@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/alerts", label: "Alerts" },
   { href: "/admin/applications", label: "Applications" },
+  { href: "/admin/insights", label: "Insights", founderOnly: true },
   { href: "/admin/team", label: "Team", founderOnly: true },
   { href: "/workspace/scripts", label: "Scripts", founderOnly: true },
   { href: "/admin/feedback", label: "Feedback" },

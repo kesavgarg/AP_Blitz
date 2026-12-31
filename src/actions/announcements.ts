@@ -1,5 +1,6 @@
 "use server";
 
+import { parseEastern } from "@/lib/eastern";
 import { revalidatePath } from "next/cache";
 import { AnnouncementAudience } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -28,7 +29,7 @@ export async function publishAnnouncement(formData: FormData) {
   if (!AUDIENCES.includes(audienceRaw as AnnouncementAudience)) return;
   const audience = audienceRaw as AnnouncementAudience;
   if (audience === "SUBJECT" && !subjectSlug) return;
-  const scheduledFor = scheduledRaw ? new Date(scheduledRaw) : null;
+  const scheduledFor = scheduledRaw ? parseEastern(scheduledRaw) : null;
   if (scheduledRaw && (!scheduledFor || Number.isNaN(scheduledFor.getTime()))) return;
 
   const row = await prisma.announcement.create({

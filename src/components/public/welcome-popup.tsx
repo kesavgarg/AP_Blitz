@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { useInBrowser, useStored } from "@/lib/use-stored";
 
 const STORAGE_KEY = "apblitz-welcome-dismissed";
-const QUIET = ["/apply", "/register", "/forgot-password", "/reset-password", "/login", "/setup-account"];
+const QUIET = ["/apply", "/register", "/forgot-password", "/reset-password", "/login", "/setup-account", "/videos/watch", "/exams"];
 
 export function WelcomePopup({
   instagramUrl,
@@ -17,43 +18,32 @@ export function WelcomePopup({
   const path = usePathname();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [ready, setReady] = useState(false);
+  const ready = useInBrowser();
+  const [dismissed, setDismissed] = useStored(STORAGE_KEY);
   const quiet = QUIET.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 
-  useEffect(() => {
-    if (signedIn || quiet) {
-      setOpen(false);
-      setReady(true);
-      return;
-    }
-    const dismissed = window.localStorage.getItem(STORAGE_KEY) === "1";
-    setOpen(!dismissed);
-    setReady(true);
-  }, [path, quiet, signedIn]);
+  const open = ready && !signedIn && !quiet && dismissed !== "1";
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     panelRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key === "Escape") setDismissed("1");
     };
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("keydown", onKey);
       previous?.focus();
     };
-  }, [open]);
+  }, [open, setDismissed]);
 
   function close() {
-    window.localStorage.setItem(STORAGE_KEY, "1");
-    setOpen(false);
+    setDismissed("1");
   }
 
   function reopen() {
-    window.localStorage.removeItem(STORAGE_KEY);
-    setOpen(true);
+    setDismissed(null);
   }
 
   if (!ready || quiet) return null;

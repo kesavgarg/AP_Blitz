@@ -18,7 +18,7 @@ export default async function MeetingsPage() {
     orderBy: { startAt: "asc" },
   });
   const members = await prisma.user.findMany({ where: { isActive: true }, orderBy: { firstName: "asc" } });
-  const now = Date.now();
+  const now = new Date().getTime();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">

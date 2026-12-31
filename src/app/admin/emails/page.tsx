@@ -1,6 +1,6 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
-import { formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Emails" };
 
@@ -27,7 +27,7 @@ export default async function EmailsPage() {
                 <span className="text-volt">{e.status}</span> → {e.to}
               </p>
               <p className="text-paper/70">{e.subject}</p>
-              <p className="text-xs text-paper/40">{formatDateTime(e.createdAt)}</p>
+              <p className="text-xs text-paper/40">{formatStamp(e.createdAt)}</p>
               {e.error ? <p className="mt-1 text-xs text-coral">{e.error}</p> : null}
             </article>
           ))

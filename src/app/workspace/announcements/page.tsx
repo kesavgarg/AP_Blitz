@@ -1,9 +1,9 @@
+import { formatStamp } from "@/lib/eastern";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireUser } from "@/lib/auth";
 import { listSubjects } from "@/lib/catalog";
 import { archiveAnnouncement, publishAnnouncement, updateAnnouncement } from "@/actions/announcements";
 import { flushScheduledAnnouncements } from "@/lib/announcements";
-import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +61,7 @@ export default async function WorkspaceAnnouncementsPage() {
                 <p className="mt-2 whitespace-pre-wrap text-sm">{row.body}</p>
               </>
             )}
-            <p className="mt-2 text-xs text-ink/45">{row.audience} · {formatDateTime(row.createdAt)}{row.scheduledFor ? ` · scheduled ${formatDateTime(row.scheduledFor)}` : ""}</p>
+            <p className="mt-2 text-xs text-ink/45">{row.audience} · {formatStamp(row.createdAt)}{row.scheduledFor ? ` · scheduled ${formatStamp(row.scheduledFor)}` : ""}</p>
             {admin ? (
               <form action={archiveAnnouncement}>
                 <input type="hidden" name="id" value={row.id} />

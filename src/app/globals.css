@@ -308,7 +308,8 @@ button:disabled,
   border-color: rgba(0, 0, 0, 0.08) !important;
 }
 #workspace-root.ws-light aside a,
-#workspace-root.ws-light nav.fixed a {
+#workspace-root.ws-light nav.fixed a,
+#workspace-root.ws-light aside [class*="text-paper"] {
   color: #333;
 }
 

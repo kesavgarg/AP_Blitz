@@ -1,13 +1,23 @@
+import { formatStamp } from "@/lib/eastern";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { GRADE_LABELS, getRoleByKey } from "@/lib/roles";
-import { formatDateTime } from "@/lib/utils";
 import { ApplicationStatus } from "@prisma/client";
+import { ListFilter } from "@/components/ui/list-filter";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = { title: "Applications" };
+
+const STATUSES: { key: ApplicationStatus; label: string }[] = [
+  { key: "NEW", label: "New" },
+  { key: "UNDER_REVIEW", label: "Under review" },
+  { key: "WAITLISTED", label: "Waitlisted" },
+  { key: "ACCEPTED", label: "Accepted" },
+  { key: "REJECTED", label: "Not accepted" },
+];
 
 export default async function ApplicationsPage({
   searchParams,
@@ -15,13 +25,14 @@ export default async function ApplicationsPage({
   searchParams: Promise<{ status?: string }>;
 }) {
   await requireAdmin();
-  const { status } = await searchParams;
+  const { status: asked } = await searchParams;
+  const status = STATUSES.find((row) => row.key === asked)?.key;
   const joiners = await prisma.application.findMany({
     where: { commitment: "ONE_TIME", status: "ACCEPTED", joinRequestedAt: { not: null } },
     orderBy: { joinRequestedAt: "desc" },
   });
   const apps = await prisma.application.findMany({
-    where: status ? { status: status as ApplicationStatus } : undefined,
+    where: status ? { status } : undefined,
     orderBy: { submittedAt: "desc" },
   });
   const blitzers = await prisma.user.findMany({
@@ -32,7 +43,6 @@ export default async function ApplicationsPage({
   const members = apps.filter((app) => app.commitment !== "ONE_TIME");
   const oneTimers = apps.filter((app) => app.commitment === "ONE_TIME");
   const acceptedMembers = members.filter((app) => app.status === "ACCEPTED").length;
-  const statuses = ["NEW", "UNDER_REVIEW", "WAITLISTED", "ACCEPTED", "REJECTED"];
 
   return (
     <div>
@@ -41,15 +51,18 @@ export default async function ApplicationsPage({
         Three separate lists. Blitzers are study accounts. They are not part of the accepted member count ({acceptedMembers}).
       </p>
       <div className="mt-4 flex flex-wrap gap-2 text-sm">
-        <Link href="/admin/applications" className="rounded-full border border-white/15 px-3 py-1">
-          All
-        </Link>
-        {statuses.map((s) => (
-          <Link key={s} href={`/admin/applications?status=${s}`} className="rounded-full border border-white/15 px-3 py-1">
-            {s.replace("_", " ")}
+        {[{ key: undefined, label: "All" }, ...STATUSES].map((row) => (
+          <Link
+            key={row.label}
+            href={row.key ? `/admin/applications?status=${row.key}` : "/admin/applications"}
+            aria-current={row.key === status ? "page" : undefined}
+            className={cn("rounded-full px-4 py-2 font-semibold", row.key === status ? "bg-volt text-[#170a03]" : "bg-white/8 hover:bg-white/14")}
+          >
+            {row.label}
           </Link>
         ))}
       </div>
+      <ListFilter within="applications" label="Search by name, school or ID" className="mt-4 max-w-md" />
       {joiners.length ? (
         <div className="mt-6 space-y-2">
           {joiners.map((joiner) => (
@@ -59,6 +72,7 @@ export default async function ApplicationsPage({
           ))}
         </div>
       ) : null}
+      <div id="applications">
       <Section title="Members" note={`${acceptedMembers} accepted. This number does not include one timers or Blitzers.`} rows={members} />
       <Section title="One timers" note="One video, then they can ask to join a team." rows={oneTimers} />
       <section className="mt-8">
@@ -80,17 +94,18 @@ export default async function ApplicationsPage({
                 </tr>
               ) : null}
               {blitzers.map((person) => (
-                <tr key={person.id} className="border-t border-white/10">
+                <tr key={person.id} data-find={`${person.firstName} ${person.lastName} ${person.email} ${person.highSchool ?? ""}`} className="border-t border-white/10">
                   <td className="px-4 py-3">{person.firstName} {person.lastName}</td>
                   <td className="px-4 py-3">{person.email}</td>
                   <td className="px-4 py-3">{person.highSchool || "—"}</td>
-                  <td className="px-4 py-3">{formatDateTime(person.createdAt)}</td>
+                  <td className="px-4 py-3">{formatStamp(person.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
+      </div>
     </div>
   );
 }
@@ -136,7 +151,7 @@ function Section({
               </tr>
             ) : null}
             {rows.map((app) => (
-              <tr key={app.id} className="border-t border-white/10">
+              <tr key={app.id} data-find={`${app.applicationId} ${app.firstName} ${app.lastName} ${app.highSchool}`} className="border-t border-white/10">
                 <td className="px-4 py-3">
                   <Link href={`/admin/applications/${app.id}`} className="text-volt">{app.applicationId}</Link>
                 </td>
@@ -154,8 +169,8 @@ function Section({
                         ? "Educational videos"
                         : getRoleByKey(app.firstChoice)?.name}
                 </td>
-                <td className="px-4 py-3">{app.status.replace("_", " ")}</td>
-                <td className="px-4 py-3">{formatDateTime(app.submittedAt)}</td>
+                <td className="px-4 py-3">{STATUSES.find((row) => row.key === app.status)?.label ?? app.status}</td>
+                <td className="px-4 py-3">{formatStamp(app.submittedAt)}</td>
               </tr>
             ))}
           </tbody>

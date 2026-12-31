@@ -29,7 +29,7 @@ export function SubjectCard({
       >
         {/* Full-bleed mark. The file's own background runs to the rounded edge. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={logo} alt={name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+        <img loading="lazy" decoding="async" src={logo} alt={name} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
         <p className="absolute left-4 top-4 rounded-full bg-black/55 px-2.5 py-1 text-[11px] font-bold text-white">
           {count} {count === 1 ? "video" : "videos"}
         </p>

@@ -1,13 +1,15 @@
+import { formatStamp } from "@/lib/eastern";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { markNotificationsRead } from "@/actions/logs";
-import { formatDateTime } from "@/lib/utils";
 import { PushSettings } from "@/components/notifications/push-settings";
 import { PreferenceForm } from "@/components/notifications/preference-form";
 import { pushConfigured, vapidPublicKey } from "@/lib/push";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Alerts" };
 
 export default async function StudentNotificationsPage() {
   const user = await requireUser();
@@ -37,7 +39,7 @@ export default async function StudentNotificationsPage() {
             <Link key={note.id} href={note.href || "/student/dashboard"} className={`block rounded-2xl p-4 ${note.readAt ? "bg-white/5" : "bg-volt text-ink"}`}>
               <p className="font-medium">{note.title}</p>
               <p className="text-sm opacity-80">{note.body}</p>
-              <p className="mt-1 text-xs opacity-60">{formatDateTime(note.createdAt)}</p>
+              <p className="mt-1 text-xs opacity-60">{formatStamp(note.createdAt)}</p>
             </Link>
           ))}
           {notes.length === 0 ? <p className="text-sm text-paper/50">No notifications yet.</p> : null}

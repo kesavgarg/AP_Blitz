@@ -8,7 +8,11 @@ import { BlitzerPrompt } from "@/components/public/blitzer-prompt";
 import { PROMOTIONAL_LOGO, SUBJECT_LOGOS } from "@/lib/subjects";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Watch videos" };
+export const metadata = {
+  title: "Free AP review videos",
+  description: "Short, free AP review videos sorted by class and unit. Made by students, for students.",
+  alternates: { canonical: "/videos" },
+};
 
 export default async function VideosPage({
   searchParams,
@@ -19,6 +23,8 @@ export default async function VideosPage({
   const query = (q || "").trim();
   const [subjects, user] = await Promise.all([listSubjects(), getSessionUser()]);
   const offered = subjects.filter((item) => item.videoCount > 0);
+  const searching = Boolean(query || subject);
+  const current = subjects.find((item) => item.slug === subject);
   const publishedWhere = {
     status: "PUBLISHED" as const,
     ...(subject ? { subject: { slug: subject } } : {}),
@@ -29,6 +35,7 @@ export default async function VideosPage({
             { description: { contains: query, mode: "insensitive" as const } },
             { unit: { contains: query, mode: "insensitive" as const } },
             { tags: { contains: query, mode: "insensitive" as const } },
+            { subject: { name: { contains: query, mode: "insensitive" as const } } },
           ],
         }
       : {}),
@@ -38,7 +45,7 @@ export default async function VideosPage({
       where: publishedWhere,
       include: { subject: true },
       orderBy: { publishedAt: "desc" },
-      take: 12,
+      take: searching ? 48 : 12,
     }),
     prisma.libraryVideo.findMany({
       where: { status: "PUBLISHED", viewCount: { gt: 0 } },
@@ -102,6 +109,28 @@ export default async function VideosPage({
         ))}
       </div>
 
+      {searching ? (
+        <section className="mt-10" aria-live="polite">
+          <h2 className="font-display text-3xl">
+            {recent.length ? (query ? `Videos about “${query}”` : (current?.name ?? "Videos")) : "Nothing on that yet."}
+          </h2>
+          {recent.length ? (
+            <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recent.map((video) => (
+                <VideoCard key={video.id} video={video} />
+              ))}
+            </div>
+          ) : (
+            <div className="mt-3 max-w-xl text-paper/70">
+              <p>{user?.role === "BLITZER" ? "Tell us what you're stuck on and we'll put it on the list to film." : "Try a shorter word, or make a free account to request the topic."}</p>
+              <Link href={user?.role === "BLITZER" ? "/student/requests" : "/register"} className="velour mt-4">
+                {user?.role === "BLITZER" ? "Request a video" : "Make an account"}
+              </Link>
+            </div>
+          )}
+        </section>
+      ) : null}
+
       <section className="mt-10">
         <h2 className="font-display text-3xl">Browse subjects</h2>
         {offered.length ? (
@@ -144,7 +173,7 @@ export default async function VideosPage({
         </section>
       ) : null}
 
-      {recent.length ? (
+      {recent.length && !searching ? (
         <section className="mt-12">
           <h2 className="font-display text-3xl">Recently added</h2>
           <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -155,10 +184,9 @@ export default async function VideosPage({
         </section>
       ) : null}
 
-      {popularRaw.length ? (
+      {popularRaw.length && !searching ? (
         <section className="mt-12">
           <h2 className="font-display text-3xl">Popular</h2>
-          <p className="mt-1 text-sm text-muted">Ordered by actual views on AP Blitz.</p>
           <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {popularRaw.map((video) => (
               <VideoCard key={video.id} video={video} />
