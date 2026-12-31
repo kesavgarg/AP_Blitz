@@ -7,6 +7,8 @@ export function unitOf(script: Orderable): [number, number] | null {
   for (const text of [script.apUnit ?? "", script.title]) {
     const words = text.match(/unit\s*(\d{1,2})(?:\D{0,12}?(?:topic|lesson)\s*(\d{1,2}))?/i);
     const dotted = text.match(/(?<![\d.])(\d{1,2})\s*[.\-–]\s*(\d{1,2})(?![\d.])/);
+    // "Unit 3 Topic 1-2" is topics 1 and 2 of unit 3, not unit 1.
+    if (words?.[2]) return [Number(words[1]), Number(words[2])];
     if (dotted) return [Number(dotted[1]), Number(dotted[2])];
     if (words) return [Number(words[1]), Number(words[2] ?? 0)];
     const bare = text === script.apUnit ? text.match(/^\s*(\d{1,2})\s*$/) : null;
@@ -33,7 +35,8 @@ export function shortTitle(script: Orderable) {
   const label = unitLabel(script).replace(".", "\\s*[.\\-–]\\s*");
   if (!/\d/.test(label)) return script.title;
   const rest = script.title.replace(new RegExp(`^(?:AP\\s)?[A-Za-z\\s]{0,30}?(?<![\\d.])${label}(?![\\d.])\\s*[:\\-–.]?\\s*`, "i"), "");
-  return rest.length > 2 ? rest : script.title;
+  // "AP World 3.1-3.2" has no name of its own, so what's left over would just be "3.2".
+  return rest.length > 2 && /[a-z]/i.test(rest) ? rest : script.title;
 }
 
 export function byUnit(a: Orderable, b: Orderable) {
