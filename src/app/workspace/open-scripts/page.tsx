@@ -130,12 +130,12 @@ export default async function OpenScriptsPage({
             {later.map((script) => (
               <details key={script.id} className="group py-1">
                 <summary className="flex cursor-pointer items-center gap-4 py-3">
-                  <span className="w-16 shrink-0 font-display text-lg font-bold text-ink/50">{unitLabel(script)}</span>
+                  <span className="w-[5.75rem] shrink-0 whitespace-nowrap font-display text-lg font-bold text-ink/50">{unitLabel(script)}</span>
                   <span className="min-w-0 flex-1 truncate text-ink">{shortTitle(script)}</span>
                   <span className="shrink-0 text-sm text-ink/50 group-open:hidden">Read</span>
                   <span className="hidden shrink-0 text-sm text-ink/50 group-open:inline">Close</span>
                 </summary>
-                <div className="pb-6 pt-3 md:pl-20">
+                <div className="pb-6 pt-3 md:pl-[6.75rem]">
                   <ScriptBody body={script.body} />
                   {taker ? (
                     <form action={acceptPublishedScript} className="mt-5 flex flex-wrap items-center gap-3">

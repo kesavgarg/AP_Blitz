@@ -160,7 +160,7 @@ export default async function WatchPage({ params }: { params: Promise<{ id: stri
             {upNext.map((row) => (
               <li key={row.id}>
                 <Link href={`/videos/watch/${row.id}`} className="group flex items-center gap-4 py-4">
-                  {unitOf(row) ? <span className="w-16 shrink-0 font-display text-lg font-bold text-volt">{unitLabel(row)}</span> : null}
+                  {unitOf(row) ? <span className="w-[5.75rem] shrink-0 whitespace-nowrap font-display text-lg font-bold text-volt">{unitLabel(row)}</span> : null}
                   <span className="min-w-0 flex-1 font-semibold group-hover:text-volt">{unitOf(row) ? shortTitle(row) : row.title}</span>
                   {row.durationSeconds ? <span className="text-sm tabular-nums text-paper/55">{formatTimestamp(row.durationSeconds)}</span> : null}
                 </Link>

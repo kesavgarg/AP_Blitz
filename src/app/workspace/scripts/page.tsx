@@ -156,7 +156,7 @@ export default async function ScriptsWorkspace({
                       aria-current={on ? "true" : undefined}
                       className={cn("flex gap-3 rounded-xl px-3 py-2", on ? "bg-volt text-[#170a03]" : "text-ink/80")}
                     >
-                      <span className="w-12 shrink-0 pt-px text-sm font-bold opacity-70">{unitLabel(s)}</span>
+                      <span className="w-[4.75rem] shrink-0 whitespace-nowrap pt-px text-sm font-bold opacity-70">{unitLabel(s)}</span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-medium">{s.title || "Untitled"}</span>
                         <span className="block truncate text-xs opacity-65">
@@ -220,9 +220,9 @@ export default async function ScriptsWorkspace({
                 </select>
                 <input
                   name="apUnit"
-                  aria-label="Unit and topic, like 5.6"
+                  aria-label="Unit and topic, like 5.6 or 2.1-2.3"
                   defaultValue={active.apUnit ?? ""}
-                  placeholder="Unit, like 5.6"
+                  placeholder="5.6 or 2.1-2.3"
                   className={INPUT}
                 />
               </div>

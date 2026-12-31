@@ -13,7 +13,7 @@ export default async function PublicLayout({ children }: { children: React.React
   return (
     <div className="mesh min-h-screen">
       <PublicHeader signedIn={Boolean(user)} accountHref={accountHref} />
-      <main>{children}</main>
+      <main className="overflow-x-clip">{children}</main>
       <PublicFooter email={settings.contactEmail} phone={settings.contactPhone} instagramUrl={settings.instagramUrl} />
       <WelcomePopup instagramUrl={settings.instagramUrl} signedIn={Boolean(user)} />
       <FollowPrompt instagramUrl={settings.instagramUrl || undefined} />
