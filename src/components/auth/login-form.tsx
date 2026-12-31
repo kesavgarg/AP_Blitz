@@ -12,7 +12,7 @@ export function LoginForm({ next, email }: { next?: string; email?: string }) {
     <form action={action} className="space-y-4">
       {next ? <input type="hidden" name="next" value={next} /> : null}
       {state?.error ? (
-        <p role="alert" className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
+        <p role="alert" className="rounded-2xl border border-coral/60 bg-coral/20 px-4 py-3 text-sm text-paper">
           {state.error}
         </p>
       ) : null}

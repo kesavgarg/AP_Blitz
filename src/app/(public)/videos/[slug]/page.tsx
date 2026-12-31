@@ -60,7 +60,7 @@ export default async function SubjectVideosPage({
         All videos
       </Link>
       <div className="mt-4 rounded-[1.8rem] p-6" style={{ backgroundColor: subject.color, color: subject.ink }}>
-        <p className="text-xs font-bold uppercase tracking-[0.18em] opacity-70">{videos.length} published</p>
+        <p className="text-xs font-bold opacity-70">{videos.length} published</p>
         <h1 className="mt-2 font-display text-5xl leading-none">{subject.name}</h1>
       </div>
       <form className="mt-6 flex flex-col gap-3 sm:flex-row" action={`/videos/${subject.slug}`}>

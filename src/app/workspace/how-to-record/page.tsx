@@ -25,7 +25,7 @@ export default async function HowToRecordPage() {
 
   return (
     <div className="mx-auto max-w-4xl text-ink">
-      <h1 className="font-display text-4xl leading-[1.02] md:text-6xl">How to record</h1>
+      <h1 className="font-display text-[2.05rem] leading-[1.05] md:text-5xl">How to record</h1>
       <p className="mt-3 mb-7 max-w-xl text-lg text-ink/70">
         {settings.howToRecordFileId
           ? "Watch the walkthrough, then keep these five in mind."

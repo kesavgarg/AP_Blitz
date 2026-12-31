@@ -64,7 +64,7 @@ export function WorkspaceNav({
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-[0.95rem] font-medium",
-          active ? "bg-volt text-[#1a0d07]" : "text-paper/75 hover:bg-white/7 hover:text-paper",
+          active ? "bg-volt text-[#170a03]" : "text-paper/75 hover:bg-white/7 hover:text-paper",
         )}
       >
         <Icon name={item.icon} />
@@ -97,7 +97,7 @@ export function WorkspaceNav({
       <aside className="sticky top-0 hidden h-screen w-66 shrink-0 flex-col border-r border-white/8 bg-black/35 md:flex">
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
           <Link href={home} aria-label="Workspace home">
-            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={60} height={60} className="h-15 w-15 object-contain" />
+            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={60} height={60} className="h-15 w-15 rounded-full object-cover" />
           </Link>
           <Link href="/?view=site" className="rounded-full px-3 py-2 text-sm text-paper/60 hover:text-paper">
             View site
@@ -113,7 +113,7 @@ export function WorkspaceNav({
         <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm md:hidden" onClick={() => setOpenAt(null)}>
           <div
             id="more-menu"
-            className="popup-in absolute inset-x-3 bottom-24 max-h-[70vh] overflow-y-auto rounded-[1.8rem] bg-[#1a1416]/95 p-3 shadow-2xl ring-1 ring-white/12 backdrop-blur-2xl"
+            className="popup-in absolute inset-x-3 bottom-24 max-h-[70vh] overflow-y-auto rounded-[1.8rem] bg-[#1a1a1e]/95 p-3 shadow-2xl ring-1 ring-white/12 backdrop-blur-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <nav aria-label="More pages" className="space-y-0.5">
@@ -127,7 +127,7 @@ export function WorkspaceNav({
 
       <nav
         aria-label="Quick pages"
-        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 grid auto-cols-fr grid-flow-col rounded-[1.7rem] bg-[#1a1416]/85 p-1.5 shadow-2xl ring-1 ring-white/12 backdrop-blur-2xl md:hidden"
+        className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 grid auto-cols-fr grid-flow-col rounded-[1.7rem] bg-[#1a1a1e]/85 p-1.5 shadow-2xl ring-1 ring-white/12 backdrop-blur-2xl md:hidden"
       >
         {bar.map((item) => {
           const active = !item.external && !more && itemActive(path, item.href);
@@ -138,7 +138,7 @@ export function WorkspaceNav({
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex min-w-0 flex-col items-center gap-1 rounded-[1.3rem] px-1 py-2 text-[0.7rem] font-medium",
-                active ? "bg-volt text-[#1a0d07]" : "text-paper/70",
+                active ? "bg-volt text-[#170a03]" : "text-paper/70",
               )}
             >
               <Icon name={item.icon} className="h-5 w-5" />

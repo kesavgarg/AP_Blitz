@@ -15,7 +15,7 @@ export function PublicHeader({ signedIn, accountHref }: { signedIn: boolean; acc
 
   return (
     <header className="sticky top-0 z-30 px-3 pt-3">
-      <div className="glass mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 rounded-full pl-2 pr-2.5">
+      <div className="glass liquid header-tighten mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 rounded-full pl-2 pr-2.5">
         <BrandMark size="xs" href="/?view=site" />
         <nav className="flex items-center gap-0.5 sm:gap-1" aria-label="Primary">
           {links.map((link) => {

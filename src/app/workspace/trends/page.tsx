@@ -37,7 +37,7 @@ export default async function TrendsPage() {
     <div>
       {oneTime ? (
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-volt">Step 2</p>
+          <p className="text-xs font-semibold text-volt">Step 2</p>
           <h1 className="mt-2 font-display text-4xl text-ink">Pick the video</h1>
           <p className="mt-3 text-sm">
             You cannot edit this list. Pick one. It leaves the page so nobody else takes it. Then record it.

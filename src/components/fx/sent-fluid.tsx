@@ -13,6 +13,7 @@
 // it, it fades over HEAT_TAU, and it is splatted into the density texture's
 // green channel so the shader can tint the hot fluid.
 
+import { wordmarkFont } from "@/lib/fonts";
 import { useEffect, useRef, useState, type CSSProperties } from "react"
 
 // ---------------------------------------------------------------- types
@@ -117,7 +118,7 @@ const DEFAULT_ADVANCED: Advanced = {
 
 // ---------------------------------------------------------------- constants
 
-const SANS = 'Inter, "Inter Placeholder", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
+const SANS = wordmarkFont.style.fontFamily + ', Inter, "Inter Placeholder", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 
 const SIM_S = 3
 const numPressureIters = 34
@@ -1293,7 +1294,7 @@ float depthK(float yd) {
     return rel < 0.0 ? 1.0 : exp(-1.8 * rel);
 }
 vec3 waterAt(float yd) {
-    return mix(uTop * vec3(0.72, 0.46, 0.34), uTop * 1.05, depthK(yd));
+    return mix(uTop * vec3(0.96, 0.64, 0.46), uTop * 1.05, depthK(yd));
 }
 vec3 holo(vec2 p, float t, float yd) {
     float ph = p.x * 1.6 + p.y * 2.2 + t * 0.35;

@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     badge: link.href === "/admin/alerts" ? unread : 0,
   }));
   return (
-    <div className="mesh min-h-screen text-paper">
+    <div className="mesh min-h-screen text-paper" data-stars="faint">
       <AlertWatcher baseTitle="Admin · AP Blitz" />
       {viewing ? <ViewAsBanner name={viewing.name} /> : null}
       <AdminNav links={links} />

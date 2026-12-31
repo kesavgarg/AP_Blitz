@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { shortTitle, unitLabel } from "@/lib/script-order";
+import { fullTitle } from "@/lib/script-order";
 import SentFluid from "@/components/fx/sent-fluid";
 import { VelourButton } from "@/components/ui/velour-button";
 
@@ -29,7 +29,7 @@ export default async function ScriptSentPage({ searchParams }: { searchParams: P
           <h1 className="font-display text-4xl leading-[1.03] text-ink md:text-5xl">It&apos;s yours to record.</h1>
           <p className="mt-3 text-lg text-ink/75">
             <strong className="text-ink">
-              {unitLabel(script)} {shortTitle(script)}
+              {fullTitle(script)}
             </strong>{" "}
             is in your Accepted list. You have one week.
           </p>

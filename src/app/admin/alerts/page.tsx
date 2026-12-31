@@ -20,8 +20,7 @@ export default async function AdminAlertsPage() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-volt">Admin</p>
-          <h1 className="mt-2 font-display text-4xl">Alerts</h1>
+          <h1 className="font-display text-4xl">Alerts</h1>
         </div>
         <form action={markAdminAlertsRead}>
           <button className="rounded-full bg-ink px-4 py-2 text-sm text-paper">Mark all read</button>

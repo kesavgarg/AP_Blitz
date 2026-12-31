@@ -16,7 +16,7 @@ export default async function CommitmentPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-volt">Step 4</p>
+      <p className="text-xs font-semibold text-volt">Step 4</p>
       <h1 className="mt-2 font-display text-4xl text-ink">After the video is sent</h1>
       <div className="mt-6 grid gap-4">
         <section className="rounded-3xl bg-white p-5">

@@ -105,11 +105,11 @@ export function WelcomeTour({
   }, [go, step]);
 
   const digits = phone.replace(/[^\d+]/g, "");
-  const heading = "font-display text-[2.6rem] leading-[1.02] outline-none md:text-6xl";
+  const heading = "font-display text-[2.15rem] leading-[1.04] outline-none md:text-5xl";
   const copy = "mt-5 max-w-md text-lg leading-relaxed text-paper/75";
 
   return (
-    <main data-silk-zone className="relative min-h-[100svh] overflow-hidden bg-[#070506] text-paper">
+    <main data-silk-zone className="relative min-h-[100svh] overflow-hidden bg-[#0b0b0d] text-paper">
       {last ? null : <SilkBackdrop strength={0.5} />}
 
       {last ? (
@@ -125,7 +125,7 @@ export function WelcomeTour({
           />
           <div
             className={cn(
-              "absolute right-4 top-4 transition-all duration-1000 md:right-8 md:top-8",
+              "absolute right-4 top-4 transition-[opacity,transform] duration-700 md:right-8 md:top-8",
               canEnter ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-3 opacity-0",
             )}
           >
@@ -144,9 +144,9 @@ export function WelcomeTour({
           </p>
         </section>
       ) : (
-        <section className="relative mx-auto flex min-h-[100svh] max-w-6xl flex-col px-4 py-5 md:px-8 md:py-8">
+        <section className="relative mx-auto flex min-h-[100svh] max-w-6xl flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
           <header className="flex items-center justify-between">
-            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={56} height={56} priority className="h-14 w-14" />
+            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={56} height={56} priority className="h-14 w-14 rounded-full object-cover" />
             <ol className="flex items-center gap-2" aria-label="Progress">
               {[0, 1, 2, 3].map((i) => (
                 <li key={i}>
@@ -160,7 +160,7 @@ export function WelcomeTour({
                   >
                     <span
                       className={cn(
-                        "block h-2 rounded-full transition-all duration-500",
+                        "block h-2 rounded-full transition-[width,background-color] duration-300",
                         i === step ? "w-9 bg-volt" : i < step ? "w-2 bg-paper/70" : "w-2 bg-paper/25",
                       )}
                     />
@@ -170,16 +170,16 @@ export function WelcomeTour({
             </ol>
           </header>
 
-          <div key={step} className="glass tour-in my-auto grid items-center gap-8 rounded-[2.4rem] p-6 md:grid-cols-[1.05fr_0.95fr] md:p-12">
+          <div key={step} className="glass liquid tour-in my-auto grid items-center gap-8 rounded-[2.4rem] p-6 md:grid-cols-[1.05fr_0.95fr] md:p-12">
             <div>
               {step === 0 ? (
                 <>
                   <h1 ref={headingRef} tabIndex={-1} className={heading}>
-                    Hey {firstName}. Stay on the <span className="text-volt">group chat.</span>
+                    Hey {firstName}. Stay on the <span className="text-volt">Messages group chat.</span>
                   </h1>
                   <p className={copy}>
-                    Everything gets announced there. Read it, react to it, and answer when someone asks you something.
-                    Stuck on anything? Text Kesav.
+                    It&apos;s the AP Blitz group chat in the Messages app on your phone. Everything gets announced there, so
+                    read it, react to it, and answer when someone asks you something. Stuck, or not in it yet? Text Kesav.
                   </p>
                   <a href={`sms:${digits}`} className="mt-6 inline-flex items-center gap-2.5 font-display text-xl font-bold text-volt">
                     <Icon name="chat" /> {phone}
@@ -244,6 +244,10 @@ function ChatArt() {
   const bubble = "tour-pop w-fit max-w-[85%] rounded-[1.4rem] px-4 py-3";
   return (
     <div className="space-y-3 py-4">
+      <p className="tour-pop pb-1 text-center text-sm text-paper/70">
+        <span className="block font-semibold text-paper">AP Blitz</span>
+        Messages group chat
+      </p>
       <p className={cn(bubble, "glass rounded-bl-md")} style={{ animationDelay: "250ms" }}>
         New AP World scripts are up
       </p>
@@ -251,7 +255,7 @@ function ChatArt() {
         Who has 5.6?
       </p>
       <p
-        className={cn(bubble, "ml-auto rounded-br-md bg-gradient-to-b from-volt to-coral font-medium text-[#1a0d07]")}
+        className={cn(bubble, "ml-auto rounded-br-md bg-volt font-medium text-[#170a03]")}
         style={{ animationDelay: "1300ms" }}
       >
         Me, just accepted it
@@ -292,15 +296,15 @@ function StackArt({ kind }: { kind: TourKind }) {
 
 function DocArt() {
   return (
-    <div className="tour-pop mx-auto w-60 rotate-3 rounded-[1.4rem] bg-paper p-6 text-[#1a1214] shadow-2xl" style={{ animationDelay: "200ms" }}>
+    <div className="tour-pop mx-auto w-60 rotate-3 rounded-[1.4rem] bg-paper p-6 text-[#161619] shadow-2xl" style={{ animationDelay: "200ms" }}>
       <p className="font-display text-xl font-extrabold leading-tight">Hook them twice</p>
       <div className="mt-4 space-y-2.5">
         {[100, 92, 96, 60].map((w) => (
           <span key={w} className="block h-2 rounded-full bg-black/12" style={{ width: `${w}%` }} />
         ))}
       </div>
-      <div className="mt-5 grid h-24 place-items-center rounded-xl bg-gradient-to-br from-volt to-rose">
-        <Icon name="play" className="h-9 w-9 text-white" />
+      <div className="mt-5 grid h-24 place-items-center rounded-xl bg-volt">
+        <Icon name="play" className="h-9 w-9 text-[#170a03]" />
       </div>
       <div className="mt-5 space-y-2.5">
         {[88, 100, 45].map((w) => (

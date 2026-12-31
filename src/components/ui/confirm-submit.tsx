@@ -28,7 +28,7 @@ export function ConfirmSubmit({
   return (
     <span className="inline-flex flex-wrap items-center gap-2" role="alert">
       {note ? <span className="text-sm text-ink/70">{note}</span> : null}
-      <button disabled={pending} className={cn("rounded-full bg-coral px-4 py-2 text-sm font-semibold text-[#1a0d07]")}>
+      <button disabled={pending} className={cn("rounded-full bg-coral px-4 py-2 text-sm font-semibold text-[#170a03]")}>
         {pending ? "Working…" : confirmLabel}
       </button>
       <button type="button" onClick={() => setAsking(false)} className="rounded-full px-3 py-2 text-sm text-ink/60">

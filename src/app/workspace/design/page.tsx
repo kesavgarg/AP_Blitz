@@ -61,7 +61,7 @@ export default async function DesignWorkspace() {
       <div className="space-y-3">
         {requests.map((r) => (
           <article key={r.id} className="rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-xs uppercase text-ink/40">
+            <p className="text-xs text-ink/40">
               {r.type.replace("_", " ")} · {r.status}
             </p>
             <h2 className="font-display text-xl">{r.title}</h2>
@@ -76,7 +76,7 @@ export default async function DesignWorkspace() {
             ) : null}
             <div className="mt-2 flex flex-wrap gap-2">
               {r.files.map((f) => (
-                <a key={f.id} href={`/api/files/${f.id}`} className="rounded-full bg-[#f7f3eb] px-3 py-1 text-xs">
+                <a key={f.id} href={`/api/files/${f.id}`} className="rounded-full bg-[#f3f3f1] px-3 py-1 text-xs">
                   {f.filename}
                 </a>
               ))}

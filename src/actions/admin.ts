@@ -431,7 +431,35 @@ export type MemberEditState = { error?: string; saved?: string } | undefined;
 
 const GRADES = ["GRADE_9", "GRADE_10", "GRADE_11", "GRADE_12"] as const;
 
-/** The founder edits a member's details, permission and (optionally) password in one form. */
+export type PasswordState = { error?: string; saved?: string } | undefined;
+
+/** Kesav sets a new password for someone who forgot theirs. It works right away and signs them out everywhere. */
+export async function setMemberPassword(_prev: PasswordState, formData: FormData): Promise<PasswordState> {
+  const founder = await requireFounder();
+  const userId = String(formData.get("userId") ?? "");
+  const password = String(formData.get("password") ?? "");
+  if (password.length < 8) return { error: "Use at least 8 characters." };
+  if (password !== password.trim()) return { error: "Take the space off the start or end." };
+  // bcrypt ignores everything past 72 bytes.
+  if (Buffer.byteLength(password) > 72) return { error: "That one is too long. Keep it under 72 characters." };
+  const target = await prisma.user.findUnique({ where: { id: userId }, select: { firstName: true, lastName: true } });
+  if (!target) return { error: "That person is gone." };
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash: await hashPassword(password), mustChangePassword: false },
+  });
+  if (userId !== founder.id) await revokeUserSessions(userId);
+  await logActivity({
+    userId: founder.id,
+    action: `${founder.firstName} changed the password for ${target.firstName} ${target.lastName}`,
+    objectType: "User",
+    objectId: userId,
+  });
+  return { saved: userId === founder.id ? "Your password is changed." : `Changed. Send ${target.firstName} the new one.` };
+}
+
+/** The founder edits a member's details and permission in one form. */
 export async function updateMemberDetails(_prev: MemberEditState, formData: FormData): Promise<MemberEditState> {
   const founder = await requireFounder();
   const text = (name: string) => String(formData.get(name) ?? "").trim();
@@ -451,8 +479,6 @@ export async function updateMemberDetails(_prev: MemberEditState, formData: Form
   const role = text("role") as PermissionRole;
   const roleChange =
     target.role !== "FOUNDER" && userId !== founder.id && ["MEMBER", "TEAM_ADMIN", "BLITZER"].includes(role) && role !== target.role;
-  const password = String(formData.get("password") ?? "");
-  if (password && password.length < 8) return { error: "A new password needs at least 8 characters." };
 
   await prisma.user.update({
     where: { id: userId },
@@ -466,10 +492,9 @@ export async function updateMemberDetails(_prev: MemberEditState, formData: Form
       cityCounty: text("cityCounty") || null,
       bio: text("bio") || null,
       ...(roleChange ? { role } : {}),
-      ...(password ? { passwordHash: await hashPassword(password), mustChangePassword: false } : {}),
     },
   });
-  if (roleChange || password) await revokeUserSessions(userId);
+  if (roleChange) await revokeUserSessions(userId);
   await logActivity({
     userId: founder.id,
     action: `${founder.firstName} updated ${firstName} ${lastName}'s details`,
@@ -478,7 +503,7 @@ export async function updateMemberDetails(_prev: MemberEditState, formData: Form
   });
   revalidatePath("/admin/team");
   revalidatePath("/workspace/team");
-  return { saved: password ? "Saved. Their new password works now." : "Saved." };
+  return { saved: "Saved." };
 }
 
 /**

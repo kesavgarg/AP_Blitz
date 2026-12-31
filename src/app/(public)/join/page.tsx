@@ -9,11 +9,11 @@ export default function JoinPage() {
     <div data-silk-zone className="relative -mt-24 pt-24">
       <SilkBackdrop className="!bottom-auto h-[44rem]" strength={0.38} />
       <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-10 lg:pt-20">
-        <h1 className="max-w-4xl font-display text-5xl leading-[0.98] md:text-7xl">Help other students get their 5.</h1>
+        <h1 className="max-w-4xl font-display text-[2.35rem] leading-[1.02] md:text-6xl">Help other students get their 5.</h1>
         <p className="mt-6 max-w-xl text-lg text-paper/75">
           Start with a single video, or join for every week. Pick one and the application adjusts to it.
         </p>
-        <div className="mt-12 space-y-3">
+        <div data-stagger className="mt-12 space-y-3">
           {APPLY_LANES.map((lane) => (
             <Link
               key={lane.id}

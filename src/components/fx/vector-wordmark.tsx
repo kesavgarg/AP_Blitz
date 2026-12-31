@@ -117,6 +117,10 @@ uniform vec2 uPtr;      // eased pointer, screen uv
 uniform float uReach;   // reveal radius, as a fraction of the host width
 uniform vec3 uText;
 uniform vec3 uShade;
+uniform vec3 uText2;    // colour of the accented word
+uniform vec3 uShade2;
+uniform float uSplit;   // where that word starts, in atlas uv
+uniform vec2 uDepth;    // the logo's grey block shadow, in atlas uv
 uniform vec4 uAccent;   // rig colour; its alpha IS the rig intensity
 uniform vec2 uV0;
 uniform vec2 uV1;
@@ -187,7 +191,20 @@ void main() {
     float k = 1.0 - pow(smoothstep(0.0, max(uReach, 1e-4), d), 3.0);
 
     float mask = mix(soft.r, sharp.g, k) * inside;
-    vec3 fill = mix(uShade, uText, smoothstep(0.0, 1.0, E.y));
+    vec3 fill = mix(
+        mix(uShade, uText, smoothstep(0.0, 0.7, E.y)),
+        mix(uShade2, uText2, smoothstep(0.0, 0.7, E.y)),
+        step(uSplit, E.x)
+    );
+
+    // Stacked copies of the letters behind themselves, like the logo.
+    float depth = 0.0;
+    for (int i = 1; i <= 8; i++) {
+        vec2 q = E + vec2(-uDepth.x, uDepth.y) * float(i) / 8.0;
+        float ok = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+        depth = max(depth, texture2D(uMap, clamp(q, 0.0, 1.0)).r * ok);
+    }
+    depth *= 1.0 - k;
 
     // Rig space: x scaled by aspect so a cell and a handle stay square.
     vec2 P = vec2(vUv.x * aspect, vUv.y);
@@ -206,6 +223,7 @@ void main() {
     // Everything premultiplied from here, so the canvas composites cleanly
     // over the root background instead of fringing.
     vec4 card = vec4(fill * mask, mask);
+    card += vec4(vec3(0.33, 0.33, 0.35) * depth, depth) * (1.0 - mask);
     vec4 comp = vec4(uAccent.rgb * A, A) + card * (1.0 - A);
 
     // The source melts the wordmark's foot into the page by mixing toward an
@@ -215,7 +233,7 @@ void main() {
     // algebraically the same result over a background-coloured root — check
     // it at any weight — and needs no plate, so the background colour is now
     // only ever the root's CSS background.
-    gl_FragColor = comp * pow(clamp(E.y, 0.0, 1.0), 0.7);
+    gl_FragColor = comp;
 }`
 
 function compile(gl: WebGLRenderingContext, vs: string, fs: string) {
@@ -234,7 +252,7 @@ function compile(gl: WebGLRenderingContext, vs: string, fs: string) {
 }
 
 // --- atlas ---------------------------------------------------------------
-type Atlas = { canvas: HTMLCanvasElement; cssW: number; cssH: number }
+type Atlas = { canvas: HTMLCanvasElement; cssW: number; cssH: number; split: number }
 
 type FontSpec = {
     family: string
@@ -257,7 +275,8 @@ function buildAtlas(
     text: string,
     f: FontSpec,
     drawFontPx: number,
-    dpr: number
+    dpr: number,
+    accentWord = ""
 ): Atlas | null {
     const probe = document.createElement("canvas").getContext("2d")
     if (!probe) return null
@@ -329,7 +348,10 @@ function buildAtlas(
     ctx.strokeText(text, pad, pad + m.asc)
 
     const cssPerPx = drawFontPx / fpx
-    return { canvas, cssW: w * cssPerPx, cssH: h * cssPerPx }
+    // Halfway into the gap before the accented word; past the end when there is none.
+    const at = accentWord ? text.lastIndexOf(accentWord) : -1
+    const split = at < 0 ? 2 : (pad + ctx.measureText(text.slice(0, at)).width - fpx * 0.04) / w
+    return { canvas, cssW: w * cssPerPx, cssH: h * cssPerPx, split }
 }
 
 // --- props ---------------------------------------------------------------
@@ -343,6 +365,10 @@ export interface VectorWordmarkProps {
     background?: string
     textColor?: string
     shade?: string
+    /** The last word can take its own colour, like BLITZ in the logo. */
+    accentWord?: string
+    accentWordColor?: string
+    accentWordShade?: string
     accent?: string
     reach?: number
     speed?: number
@@ -367,6 +393,9 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
         background = "#000000",
         textColor = "#FFFFFF",
         shade = "#FFFFFF",
+        accentWord = "",
+        accentWordColor = "",
+        accentWordShade = "",
         accent = "#FFFFFF",
         reach = 290,
         speed = 50,
@@ -407,6 +436,9 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
         fontSpec,
         textColor,
         shade,
+        accentWord,
+        accentWordColor,
+        accentWordShade,
         background,
         accentRGBA,
         reach,
@@ -418,6 +450,9 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
     live.current.fontSpec = fontSpec
     live.current.textColor = textColor
     live.current.shade = shade
+    live.current.accentWord = accentWord
+    live.current.accentWordColor = accentWordColor
+    live.current.accentWordShade = accentWordShade
     live.current.background = background
     live.current.accentRGBA = accentRGBA
     live.current.reach = reach
@@ -454,6 +489,10 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
             reach: gl.getUniformLocation(prog, "uReach"),
             text: gl.getUniformLocation(prog, "uText"),
             shade: gl.getUniformLocation(prog, "uShade"),
+            text2: gl.getUniformLocation(prog, "uText2"),
+            shade2: gl.getUniformLocation(prog, "uShade2"),
+            split: gl.getUniformLocation(prog, "uSplit"),
+            depth: gl.getUniformLocation(prog, "uDepth"),
             accent: gl.getUniformLocation(prog, "uAccent"),
             v0: gl.getUniformLocation(prog, "uV0"),
             v1: gl.getUniformLocation(prog, "uV1"),
@@ -508,6 +547,7 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
         // only re-baked when it crosses a resolution tier.
         let atlasRatioW = 1
         let atlasRatioH = 1
+        let atlasSplit = 2
         let atlasKey = ""
 
         function drawFontPx() {
@@ -531,8 +571,9 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
             const L = live.current
             const f = L.fontSpec
             const px = Math.max(8, drawFontPx())
-            const atlas = buildAtlas(L.text || " ", f, px, dpr)
+            const atlas = buildAtlas(L.text || " ", f, px, dpr, L.accentWord)
             if (!atlas) return
+            atlasSplit = atlas.split
             atlasRatioW = Math.max(1e-4, atlas.cssW / px)
             atlasRatioH = Math.max(1e-4, atlas.cssH / px)
             // A family still downloading would otherwise bake the fallback
@@ -743,6 +784,12 @@ function __OriginkitBase_VectorWordmark(props: VectorWordmarkProps) {
             gl!.uniform1f(U.reach, Math.max(1, L.reach) / boxW)
             gl!.uniform3f(U.text, tc[0], tc[1], tc[2])
             gl!.uniform3f(U.shade, sc[0], sc[1], sc[2])
+            const tc2 = parseColor(L.accentWordColor || L.textColor, [1, 1, 1, 1])
+            const sc2 = parseColor(L.accentWordShade || L.shade, [1, 1, 1, 1])
+            gl!.uniform3f(U.text2, tc2[0], tc2[1], tc2[2])
+            gl!.uniform3f(U.shade2, sc2[0], sc2[1], sc2[2])
+            gl!.uniform1f(U.split, atlasSplit)
+            gl!.uniform2f(U.depth, 0.05 / atlasRatioW, 0.05 / atlasRatioH)
             gl!.uniform4f(U.accent, ac[0], ac[1], ac[2], ac[3])
             gl!.uniform2f(U.v0, verts[0].x, verts[0].y)
             gl!.uniform2f(U.v1, verts[1].x, verts[1].y)

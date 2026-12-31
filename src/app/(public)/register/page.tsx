@@ -19,12 +19,12 @@ export default async function RegisterPage({
       <p className="mt-3 text-paper/70">These are two different things. A study account is not a team application.</p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         <Link href="/register" className={`rounded-3xl border p-5 ${blitzer ? "border-volt bg-volt/10" : "border-white/10"}`}>
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-volt">Option 1</p>
+          <p className="text-xs font-bold text-volt">Option 1</p>
           <h2 className="mt-2 font-display text-3xl">Become a Blitzer</h2>
           <p className="mt-2 text-sm text-paper/70">Watch videos, pick your AP classes, save favorites, send requests and feedback. No approval.</p>
         </Link>
         <Link href="/join" className="rounded-3xl border border-white/10 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-volt">Option 2</p>
+          <p className="text-xs font-bold text-volt">Option 2</p>
           <h2 className="mt-2 font-display text-3xl">Apply to Join AP Blitz</h2>
           <p className="mt-2 text-sm text-paper/70">Work on the team. Kesav reviews this. It does not turn a Blitzer account into a member by itself.</p>
         </Link>

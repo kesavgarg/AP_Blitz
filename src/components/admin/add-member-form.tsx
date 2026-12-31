@@ -37,7 +37,7 @@ export function AddMemberForm({ roles }: { roles: Array<{ key: string; name: str
         <RolePicker roles={roles} />
       </fieldset>
       <label className="flex items-center gap-3 text-sm md:col-span-2">
-        <input type="checkbox" name="sendLink" defaultChecked className="h-5 w-5 accent-[#ff8f4a]" />
+        <input type="checkbox" name="sendLink" defaultChecked className="h-5 w-5 accent-[#ff914d]" />
         Email them a link to log in
       </label>
       <div className="flex flex-wrap items-center gap-4 md:col-span-2">

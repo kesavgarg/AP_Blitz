@@ -6,6 +6,7 @@ import { addMemberToTeam, setVideoLanes } from "@/actions/admin";
 import { GRADE_LABELS, isActiveTeamKey, ROLES } from "@/lib/roles";
 import { AddMemberForm } from "@/components/admin/add-member-form";
 import { MemberEditForm } from "@/components/admin/member-edit-form";
+import { PasswordForm } from "@/components/admin/password-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { KickButton, RemoveRoleButton } from "@/components/admin/kick-button";
 import type { Prisma } from "@prisma/client";
@@ -48,7 +49,7 @@ export default async function AdminTeamPage() {
       </p>
       <div className="mt-4 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-white/10 px-3 py-1">{members.length} club members</span>
-        <span className="rounded-full bg-white/10 px-3 py-1">{blitzers.length} Blitzers</span>
+        <span className="rounded-full bg-white/10 px-3 py-1">{blitzers.length} {blitzers.length === 1 ? "Blitzer" : "Blitzers"}</span>
       </div>
 
       <details className="group mt-6 rounded-[2rem] border border-white/10 bg-navy">
@@ -90,7 +91,7 @@ function PeopleSection({ title, people }: { title: string; people: Person[] }) {
       <h2 className="font-display text-2xl">
         {title} <span className="text-base text-paper/40">{people.length}</span>
       </h2>
-      <div className="mt-4 space-y-2">
+      <div data-stagger className="mt-4 space-y-2">
         {people.length === 0 ? <p className="text-sm text-paper/40">Nobody here yet.</p> : null}
         {people.map((u) => (
           <PersonCard key={u.id} u={u} />
@@ -247,6 +248,10 @@ function PersonCard({ u }: { u: Person }) {
           )}
         </div>
 
+        <div className="space-y-4">
+        <Panel title="Change password">
+          <PasswordForm userId={u.id} firstName={u.firstName} self={founder} />
+        </Panel>
         <Panel title="Details">
           <MemberEditForm
             member={{
@@ -263,6 +268,7 @@ function PersonCard({ u }: { u: Person }) {
             }}
           />
         </Panel>
+        </div>
       </div>
     </details>
   );
@@ -271,7 +277,7 @@ function PersonCard({ u }: { u: Person }) {
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="rounded-2xl border border-white/10 bg-ink/40 p-4">
-      <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-paper/50">{title}</p>
+      <p className="mb-3 text-[11px] font-semibold text-paper/50">{title}</p>
       {children}
     </div>
   );

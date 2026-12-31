@@ -252,7 +252,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
                 checked={lane === item.id}
                 onChange={() => setLane(item.id)}
                 required
-                className="h-5 w-5 shrink-0 accent-[#ff8f4a]"
+                className="h-5 w-5 shrink-0 accent-[#ff914d]"
               />
               <span>
                 <span className="block font-display text-xl font-bold">{item.name}</span>
@@ -400,7 +400,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
       </section>
 
       {missing.length > 0 ? (
-        <div role="alert" className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
+        <div role="alert" className="rounded-2xl border border-coral/60 bg-coral/20 px-4 py-3 text-sm text-paper">
           <p className="font-semibold">
             {missing.length === 1 ? "One thing left before you can submit:" : `${missing.length} things left before you can submit:`}
           </p>
@@ -420,7 +420,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
           </ul>
         </div>
       ) : state?.error && checked ? (
-        <div ref={alertRef} role="alert" className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
+        <div ref={alertRef} role="alert" className="rounded-2xl border border-coral/60 bg-coral/20 px-4 py-3 text-sm text-paper">
           {state.error} Your answers are still here.
         </div>
       ) : null}
@@ -477,7 +477,7 @@ function Pill({
   children: React.ReactNode;
 }) {
   return (
-    <label className="cursor-pointer rounded-full border border-white/15 bg-black/25 px-4 py-2.5 text-sm font-medium transition has-checked:border-volt has-checked:bg-volt has-checked:text-[#1a0d07] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-volt">
+    <label className="cursor-pointer rounded-full border border-white/15 bg-black/25 px-4 py-2.5 text-sm font-medium transition has-checked:border-volt has-checked:bg-volt has-checked:text-[#170a03] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-volt">
       <input type={type} name={name} value={value} className="sr-only" />
       {children}
     </label>

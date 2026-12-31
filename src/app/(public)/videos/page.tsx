@@ -59,11 +59,10 @@ export default async function VideosPage({
 
   return (
     <BlitzerPrompt ask={user?.role !== "BLITZER"} limited={!user}>
-    <div className="mx-auto max-w-6xl px-4 pb-20">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Video library</p>
-      <h1 className="mt-3 font-display text-5xl leading-none">Watch AP videos</h1>
+    <div className="mx-auto max-w-6xl px-4 pb-20 pt-8">
+      <h1 className="font-display text-5xl leading-none">Watch AP videos</h1>
       <p className="mt-3 max-w-2xl text-paper/70">
-        Every published video lands in the subject it was saved with.
+        Pick a class, or search for the topic you’re stuck on.
       </p>
       {!user ? (
         <p className="mt-4 rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-sm">
@@ -106,7 +105,7 @@ export default async function VideosPage({
       <section className="mt-10">
         <h2 className="font-display text-3xl">Browse subjects</h2>
         {offered.length ? (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {offered.map((item) => (
               <SubjectCard
                 key={item.id}
@@ -123,7 +122,7 @@ export default async function VideosPage({
               href="/videos/promotional"
               name="Promotional"
               color="#111111"
-              ink="#f6f1e8"
+              ink="#f5f5f3"
               icon="book"
               count={promoCount}
               logo={PROMOTIONAL_LOGO}
@@ -137,7 +136,7 @@ export default async function VideosPage({
       {continueWatching.length ? (
         <section className="mt-12">
           <h2 className="font-display text-3xl">Continue watching</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {continueWatching.map((row) => (
               <VideoCard key={row.id} video={row.video} />
             ))}
@@ -148,7 +147,7 @@ export default async function VideosPage({
       {recent.length ? (
         <section className="mt-12">
           <h2 className="font-display text-3xl">Recently added</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {recent.map((video) => (
               <VideoCard key={video.id} video={video} />
             ))}
@@ -160,7 +159,7 @@ export default async function VideosPage({
         <section className="mt-12">
           <h2 className="font-display text-3xl">Popular</h2>
           <p className="mt-1 text-sm text-muted">Ordered by actual views on AP Blitz.</p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {popularRaw.map((video) => (
               <VideoCard key={video.id} video={video} />
             ))}

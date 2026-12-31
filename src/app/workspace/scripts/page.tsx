@@ -81,7 +81,7 @@ export default async function ScriptsWorkspace({
     <div>
       <LiveRefresh />
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">Scripts</h1>
+        <h1 className="font-display text-[2.05rem] leading-[1.05] text-ink md:text-5xl">Scripts</h1>
         <form action={saveScript} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="title" value="Untitled script" />
           <input type="hidden" name="body" value="" />
@@ -112,7 +112,7 @@ export default async function ScriptsWorkspace({
             aria-current={view === item.key ? "page" : undefined}
             className={cn(
               "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold",
-              view === item.key ? "bg-volt text-[#1a0d07]" : "text-ink/70",
+              view === item.key ? "bg-volt text-[#170a03]" : "text-ink/70",
             )}
           >
             {item.key === "archived" ? <Icon name="archive" /> : null}
@@ -149,7 +149,7 @@ export default async function ScriptsWorkspace({
                       href={`/workspace/scripts?id=${s.id}`}
                       scroll={false}
                       aria-current={on ? "true" : undefined}
-                      className={cn("flex gap-3 rounded-xl px-3 py-2", on ? "bg-volt text-[#1a0d07]" : "text-ink/80")}
+                      className={cn("flex gap-3 rounded-xl px-3 py-2", on ? "bg-volt text-[#170a03]" : "text-ink/80")}
                     >
                       <span className="w-12 shrink-0 pt-px text-sm font-bold opacity-70">{unitLabel(s)}</span>
                       <span className="min-w-0">

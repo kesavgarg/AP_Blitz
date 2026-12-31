@@ -17,10 +17,10 @@ export function GuidePlayer({
   which?: "educational" | "promo";
 }) {
   return (
-    <div className="max-w-3xl text-[#f6f1e8]">
+    <div className="max-w-3xl text-[#f5f5f3]">
       <h1 className="font-display text-4xl">{title}</h1>
       {firstVisit ? (
-        <p className="mt-3 rounded-3xl border border-white/15 bg-[#17171c] p-4 text-sm">
+        <p className="mt-3 rounded-3xl border border-white/15 bg-[#17171b] p-4 text-sm">
           Watch this before you start. This tab stays in your workspace, so you can watch it again later.
         </p>
       ) : null}
@@ -28,7 +28,7 @@ export function GuidePlayer({
       {fileId ? (
         <GuideVideo fileId={fileId} />
       ) : (
-        <p className="mt-6 rounded-3xl border border-white/15 bg-[#17171c] p-5 text-sm text-white/75">{waiting}</p>
+        <p className="mt-6 rounded-3xl border border-white/15 bg-[#17171b] p-5 text-sm text-white/75">{waiting}</p>
       )}
       {firstVisit && which ? (
         <form action={dismissGuide} className="mt-4">

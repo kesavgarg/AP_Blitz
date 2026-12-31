@@ -21,6 +21,11 @@ export function unitLabel(script: Orderable) {
   return unit[1] ? `${unit[0]}.${unit[1]}` : `Unit ${unit[0]}`;
 }
 
+/** "5.6 Industrialization", or just the title when nobody has set a unit. */
+export function fullTitle(script: Orderable) {
+  return unitOf(script) ? `${unitLabel(script)} ${shortTitle(script)}` : shortTitle(script);
+}
+
 /** "AP World 5.6 Industrialization" next to a "5.6" label reads twice, so this gives "Industrialization". */
 export function shortTitle(script: Orderable) {
   const spelled = script.title.replace(/^(?:AP\s)?[A-Za-z\s:]{0,30}?unit\s*\d{1,2}\s*[,:\-–]?\s*(?:topic|lesson)\s*\d{1,2}\s*[:\-–.]?\s*/i, "");
@@ -40,6 +45,12 @@ export function byUnit(a: Orderable, b: Orderable) {
   return a.title.localeCompare(b.title, "en", { numeric: true });
 }
 
+/** A to Z the way people read the list, where "AP" is dropped: Business, Business in a Blitz, Human Geography. */
+export function bySubjectName(a: string, b: string) {
+  const bare = (name: string) => name.replace(/^AP /, "");
+  return bare(a).localeCompare(bare(b));
+}
+
 /** Groups by subject, A to Z, each group in teaching order. */
 export function groupBySubject<T extends Orderable & { apSubject: string | null }>(scripts: T[]) {
   const groups = new Map<string, T[]>();
@@ -48,7 +59,7 @@ export function groupBySubject<T extends Orderable & { apSubject: string | null 
     groups.set(key, [...(groups.get(key) ?? []), script]);
   }
   return [...groups.entries()]
-    .sort(([a], [b]) => (a === NO_SUBJECT ? 1 : b === NO_SUBJECT ? -1 : a.localeCompare(b)))
+    .sort(([a], [b]) => (a === NO_SUBJECT ? 1 : b === NO_SUBJECT ? -1 : bySubjectName(a, b)))
     .map(([subject, items]) => ({ subject, items: items.sort(byUnit) }));
 }
 
