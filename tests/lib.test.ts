@@ -4,7 +4,7 @@ import { addDays, countdown, daysBetween, EXAMS, examFor, longDay, todayKey } fr
 import { buildPlan, streakOf } from "../src/lib/study-plan";
 import { scriptBlocks, isLabel, sayTime, spokenWords } from "../src/lib/script-time";
 import { addWarning, readWarnings } from "../src/lib/warning-list";
-import { byUnit, shortTitle, unitLabel, unitOf } from "../src/lib/script-order";
+import { byUnit, fullTitle, shortTitle, unitLabel, unitOf } from "../src/lib/script-order";
 import { SUBJECTS } from "../src/lib/subjects";
 import { easternInput, parseEastern } from "../src/lib/eastern";
 
@@ -84,7 +84,7 @@ test("a range of topics stays in its own unit", () => {
   assert.deepEqual(unitOf({ title: "AP World 4.4-4.5", apUnit: "4.4-4.5" }), [4, 4]);
   assert.deepEqual(unitOf({ title: "Ap World 3.3-3.4", apUnit: null }), [3, 3]);
   assert.deepEqual(unitOf({ title: "Unit 1.3 Neurons", apUnit: null }), [1, 3]);
-  assert.equal(shortTitle({ title: "Ap World 3.1-3.2", apUnit: "Unit 3 Topic 1-2" }), "Ap World 3.1-3.2");
+  assert.equal(shortTitle({ title: "Ap World 3.1-3.2", apUnit: "Unit 3 Topic 1-2" }), "Ap World");
 });
 
 test("warnings stop at three and ignore an out of date page", () => {
@@ -94,4 +94,28 @@ test("warnings stop at three and ignore an out of date page", () => {
   assert.equal(addWarning([w(1), w(2), w(3)], 3, w(4)), null);
   assert.deepEqual(readWarnings({ warnings: [w(1), { at: "nope" }, null] }), [w(1)]);
   assert.deepEqual(readWarnings(null), []);
+});
+
+test("a script that covers several topics shows all of them", () => {
+  const label = (apUnit: string | null, title = "Cells") => unitLabel({ title, apUnit });
+  for (const typed of ["2.1-2.3", "2.1 - 2.3", "2.1–2.3", "2.1 to 2.3", "2.1-3", "2.1 - 3", "Unit 2.1-2.3", "Unit 2 Topic 1-3", "Unit 2 Topics 1-3", "2-1 - 2.3"])
+    assert.equal(label(typed), "2.1-2.3", typed);
+  assert.equal(label("2.1"), "2.1");
+  assert.equal(label("Unit 2"), "Unit 2");
+  assert.equal(label("6.9-6.12"), "6.9-6.12");
+  assert.equal(label("2.3-2.1"), "2.3");
+  assert.equal(label("4.4-5.2"), "4.4-5.2");
+  assert.equal(label(null, "AP Bio 2.1-2.3 Cells"), "2.1-2.3");
+  assert.equal(label("2.1", "AP Bio 2.1-2.3 Cells"), "2.1-2.3");
+  assert.equal(label(null, "5.6 - 7 facts"), "5.6");
+  const full = (title: string, apUnit: string | null = null) => fullTitle({ title, apUnit });
+  assert.equal(full("AP Bio 2.1-2.3 Cells"), "2.1-2.3 Cells");
+  assert.equal(full("Anvi And Aarya And Nikhil", "2.1-2.3"), "2.1-2.3 Anvi And Aarya And Nikhil");
+  assert.equal(full("Unit 2 Topics 1-3: Cells"), "2.1-2.3 Cells");
+  assert.equal(full("Ap World 3.1-3.2"), "3.1-3.2 Ap World");
+  assert.equal(full("5.6 - 7 facts"), "5.6 7 facts");
+  assert.equal(full("2.1-2.3"), "2.1-2.3");
+  assert.equal(full("Unit 6 Topic 2 State Expansion"), "6.2 State Expansion");
+  assert.equal(full("Unit 2 Supply"), "Unit 2 Supply");
+  assert.deepEqual(["2.2", "2.1-2.3", "2.1"].map((apUnit) => ({ title: "x", apUnit })).sort(byUnit).map(unitLabel), ["2.1", "2.1-2.3", "2.2"]);
 });
