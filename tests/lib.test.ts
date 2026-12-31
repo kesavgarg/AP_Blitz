@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { addDays, countdown, daysBetween, EXAMS, examFor, longDay, todayKey } from "../src/lib/exam-dates";
 import { buildPlan, streakOf } from "../src/lib/study-plan";
 import { scriptBlocks, isLabel, sayTime, spokenWords } from "../src/lib/script-time";
+import { addWarning, readWarnings } from "../src/lib/warning-list";
 import { byUnit, shortTitle, unitLabel, unitOf } from "../src/lib/script-order";
 import { SUBJECTS } from "../src/lib/subjects";
 import { easternInput, parseEastern } from "../src/lib/eastern";
@@ -84,4 +85,13 @@ test("a range of topics stays in its own unit", () => {
   assert.deepEqual(unitOf({ title: "Ap World 3.3-3.4", apUnit: null }), [3, 3]);
   assert.deepEqual(unitOf({ title: "Unit 1.3 Neurons", apUnit: null }), [1, 3]);
   assert.equal(shortTitle({ title: "Ap World 3.1-3.2", apUnit: "Unit 3 Topic 1-2" }), "Ap World 3.1-3.2");
+});
+
+test("warnings stop at three and ignore an out of date page", () => {
+  const w = (n: number) => ({ at: `2026-12-0${n}T12:00:00.000Z`, note: "" });
+  assert.equal(addWarning([], 0, w(1))?.length, 1);
+  assert.equal(addWarning([w(1)], 0, w(2)), null);
+  assert.equal(addWarning([w(1), w(2), w(3)], 3, w(4)), null);
+  assert.deepEqual(readWarnings({ warnings: [w(1), { at: "nope" }, null] }), [w(1)]);
+  assert.deepEqual(readWarnings(null), []);
 });

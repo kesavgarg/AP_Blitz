@@ -1,7 +1,7 @@
 import { formatStamp } from "@/lib/eastern";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { isFounder, requireAdmin } from "@/lib/auth";
 import { GRADE_LABELS, getRoleByKey } from "@/lib/roles";
 import { ApplicationStatus } from "@prisma/client";
 import { ListFilter } from "@/components/ui/list-filter";
@@ -24,7 +24,7 @@ export default async function ApplicationsPage({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
-  await requireAdmin();
+  const founder = isFounder(await requireAdmin());
   const { status: asked } = await searchParams;
   const status = STATUSES.find((row) => row.key === asked)?.key;
   const joiners = await prisma.application.findMany({
@@ -74,7 +74,7 @@ export default async function ApplicationsPage({
       ) : null}
       <div id="applications">
       <Section title="Members" note={`${acceptedMembers} accepted. This number does not include one timers or Blitzers.`} rows={members} />
-      <Section title="One timers" note="One video, then they can ask to join a team." rows={oneTimers} />
+      <Section title="One timers" note="One video, then they can ask to join a team. You can switch them to full time whenever you want." rows={oneTimers} canSwitch={founder} />
       <section className="mt-8">
         <h2 className="font-display text-2xl">Blitzers</h2>
         <p className="mt-1 text-sm text-paper/50">{blitzers.length} study accounts. Not part of the accepted member count.</p>
@@ -114,6 +114,7 @@ function Section({
   title,
   note,
   rows,
+  canSwitch = false,
 }: {
   title: string;
   note: string;
@@ -130,6 +131,7 @@ function Section({
     status: string;
     submittedAt: Date;
   }>;
+  canSwitch?: boolean;
 }) {
   return (
     <section className="mt-8">
@@ -168,6 +170,11 @@ function Section({
                       : app.videoLane === "EDUCATIONAL"
                         ? "Educational videos"
                         : getRoleByKey(app.firstChoice)?.name}
+                  {canSwitch && app.status !== "REJECTED" ? (
+                    <Link href={`/admin/applications/${app.id}#full-time`} className="block whitespace-nowrap font-semibold text-volt">
+                      Make full time
+                    </Link>
+                  ) : null}
                 </td>
                 <td className="px-4 py-3">{STATUSES.find((row) => row.key === app.status)?.label ?? app.status}</td>
                 <td className="px-4 py-3">{formatStamp(app.submittedAt)}</td>

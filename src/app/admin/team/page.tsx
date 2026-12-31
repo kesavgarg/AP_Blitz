@@ -2,9 +2,11 @@ import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireFounder } from "@/lib/auth";
 import { viewAsMember } from "@/actions/view-as";
-import { addMemberToTeam, setVideoLanes } from "@/actions/admin";
+import { addMemberToTeam, placeOneTimeMember, setVideoLanes } from "@/actions/admin";
 import { GRADE_LABELS, isActiveTeamKey, ROLES } from "@/lib/roles";
 import { AddMemberForm } from "@/components/admin/add-member-form";
+import { RolePicker } from "@/components/admin/role-picker";
+import { getWarnings } from "@/lib/warnings";
 import { MemberEditForm } from "@/components/admin/member-edit-form";
 import { PasswordForm } from "@/components/admin/password-form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -41,6 +43,7 @@ export default async function AdminTeamPage() {
   });
   const members = users.filter((u) => u.role !== "BLITZER");
   const blitzers = users.filter((u) => u.role === "BLITZER");
+  const warnings = await getWarnings(members.map((u) => u.id));
 
   return (
     <div className="max-w-5xl">
@@ -65,7 +68,7 @@ export default async function AdminTeamPage() {
 
       <ListFilter within="people" label="Search by name, email or role" className="mt-6 max-w-md" />
       <div id="people">
-        <PeopleSection title="Club members" people={members} />
+        <PeopleSection title="Club members" people={members} warnings={warnings} />
         <PeopleSection title="Blitzers" people={blitzers} />
       </div>
     </div>
@@ -89,7 +92,7 @@ function initials(u: Person) {
   return `${u.firstName[0] ?? ""}${u.lastName[0] ?? ""}`.toUpperCase();
 }
 
-function PeopleSection({ title, people }: { title: string; people: Person[] }) {
+function PeopleSection({ title, people, warnings }: { title: string; people: Person[]; warnings?: Map<string, unknown[]> }) {
   return (
     <section data-find-group className="mt-10">
       <h2 className="font-display text-2xl">
@@ -98,7 +101,7 @@ function PeopleSection({ title, people }: { title: string; people: Person[] }) {
       <div data-stagger className="mt-4 space-y-2">
         {people.length === 0 ? <p className="text-sm text-paper/40">Nobody here yet.</p> : null}
         {people.map((u) => (
-          <PersonCard key={u.id} u={u} />
+          <PersonCard key={u.id} u={u} warned={warnings?.get(u.id)?.length ?? 0} />
         ))}
       </div>
     </section>
@@ -115,7 +118,7 @@ function Chip({ children, tone = "plain" }: { children: React.ReactNode; tone?: 
   return <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${tones[tone]}`}>{children}</span>;
 }
 
-function PersonCard({ u }: { u: Person }) {
+function PersonCard({ u, warned }: { u: Person; warned: number }) {
   const roles = u.memberships.filter((m) => isActiveTeamKey(m.team.key));
   const lanes = videoLanes(u);
   const founder = u.role === "FOUNDER";
@@ -149,6 +152,7 @@ function PersonCard({ u }: { u: Person }) {
           {lanes.oneTime ? <Chip tone="coral">One video</Chip> : null}
           {lanes.educational ? <Chip tone="violet">Educational</Chip> : null}
           {lanes.promotional ? <Chip tone="violet">Promotional</Chip> : null}
+          {warned ? <Chip tone="coral">{warned} {warned === 1 ? "warning" : "warnings"}</Chip> : null}
         </span>
         <span className="text-xs text-paper/40 group-open:hidden">Open</span>
         <span className="hidden text-xs text-paper/40 group-open:inline">Close</span>
@@ -156,6 +160,21 @@ function PersonCard({ u }: { u: Person }) {
 
       <div className="grid gap-4 border-t border-white/10 p-4 lg:grid-cols-[1fr_1.4fr]">
         <div className="space-y-4">
+          {lanes.oneTime && u.acceptedApp ? (
+            <Panel title="Switch to full time">
+              <form action={placeOneTimeMember}>
+                <input type="hidden" name="id" value={u.acceptedApp.id} />
+                <RolePicker
+                  roles={ROLES.filter((r) => isActiveTeamKey(r.key)).map(({ key, name }) => ({ key, name }))}
+                  checked={roles.length ? roles.map((m) => m.team.key) : ["VIDEO_CREATOR"]}
+                />
+                <p className="mt-3 text-xs text-paper/55">{u.firstName} gets an email and an alert, and the full workspace opens.</p>
+                <SubmitButton pendingLabel="Switching…" className="mt-3 rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">
+                  Switch to full time
+                </SubmitButton>
+              </form>
+            </Panel>
+          ) : null}
           <Panel title="Roles">
             <div className="flex flex-wrap gap-2">
               {roles.length === 0 ? <p className="text-xs text-paper/40">No role yet.</p> : null}
