@@ -52,7 +52,7 @@ export default async function ApplicationDetail({
         ) : (
           <p className="mt-4 text-sm text-coral">No photo uploaded.</p>
         )}
-        {app.commitment === "ONE_TIME" ? (
+        {app.commitment === "ONE_TIME" && app.photoUrl && app.status !== "ACCEPTED" ? (
           <p className="mt-3 text-sm text-volt">Photo is in. Decide if they should film one video.</p>
         ) : null}
         <p className="mt-4 text-sm">
@@ -136,20 +136,20 @@ export default async function ApplicationDetail({
           </form>
         ) : null}
         {founder && app.status !== "ACCEPTED" && app.commitment === "ONE_TIME" ? (
-          <details className="rounded-3xl border border-white/10 bg-navy p-5">
-            <summary className="cursor-pointer font-display text-xl">Put them on the team instead</summary>
-            <form action={acceptApplication} className="mt-3">
-              <p className="text-sm text-paper/60">They skip the one-video steps and get the full workspace.</p>
-              <input type="hidden" name="id" value={app.id} />
-              <input type="hidden" name="joinTeam" value="true" />
-              <div className="mt-3">
-                <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={["VIDEO_CREATOR"]} />
-              </div>
-              <SubmitButton pendingLabel="Letting them in…" className="velour mt-4">
-                Accept with these roles
-              </SubmitButton>
-            </form>
-          </details>
+          <form id="full-time" action={acceptApplication} className="scroll-mt-28 rounded-3xl border border-white/15 bg-navy p-5">
+            <h2 className="font-display text-xl">Or make them full time</h2>
+            <p className="mt-1 text-sm text-paper/60">
+              Accepts them onto the team instead of one video. They get the full workspace and the same setup email.
+            </p>
+            <input type="hidden" name="id" value={app.id} />
+            <input type="hidden" name="joinTeam" value="true" />
+            <div className="mt-3">
+              <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={["VIDEO_CREATOR"]} />
+            </div>
+            <SubmitButton pendingLabel="Letting them in…" className="velour mt-5 !px-6 !py-3.5">
+              Accept as full time
+            </SubmitButton>
+          </form>
         ) : null}
         {founder && app.status !== "ACCEPTED" && app.commitment !== "ONE_TIME" ? (
           <form action={acceptApplication} className="rounded-3xl border border-volt/30 bg-navy p-5">
@@ -169,19 +169,20 @@ export default async function ApplicationDetail({
             </SubmitButton>
           </form>
         ) : null}
-        {founder && app.status === "ACCEPTED" && app.commitment === "ONE_TIME" && app.joinRequestedAt ? (
-          <form action={placeOneTimeMember} className="rounded-3xl border border-volt/30 bg-navy p-5">
-            <h2 className="font-display text-xl">They want to join</h2>
+        {founder && app.status === "ACCEPTED" && app.commitment === "ONE_TIME" && app.acceptedUserId ? (
+          <form id="full-time" action={placeOneTimeMember} className="scroll-mt-28 rounded-3xl border border-volt/30 bg-navy p-5">
+            <h2 className="font-display text-xl">{app.joinRequestedAt ? "They want to join" : "Switch to full time"}</h2>
             <p className="mt-1 text-sm text-paper/60">
-              {app.firstName} asked to join the team. Pick the team. When they refresh, that workspace is what they see.
+              {app.joinRequestedAt ? `${app.firstName} asked to join the team. ` : `${app.firstName} is on one video right now. `}
+              Pick their roles. They get an email and an alert, and the full workspace opens for them.
             </p>
             <input type="hidden" name="id" value={app.id} />
             <div className="mt-3">
               <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={["VIDEO_CREATOR"]} />
             </div>
-            <button className="velour mt-5 !px-6 !py-3.5">
-              Put them on this team
-            </button>
+            <SubmitButton pendingLabel="Switching…" className="velour mt-5 !px-6 !py-3.5">
+              Switch to full time
+            </SubmitButton>
           </form>
         ) : null}
         {app.status === "ACCEPTED" ? (

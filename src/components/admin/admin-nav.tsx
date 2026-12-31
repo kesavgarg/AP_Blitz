@@ -21,7 +21,7 @@ export function AdminNav({ links }: { links: { href: string; label: string; badg
     <div className="sticky top-0 z-30 px-3 pt-3">
       <div className="glass liquid header-tighten mx-auto flex max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-2">
         <BrandMark size="xs" href="/admin" />
-        <nav ref={navRef} aria-label="Admin" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
+        <nav ref={navRef} aria-label="Admin" className="flex min-w-0 flex-1 items-center overflow-x-auto [scrollbar-width:none]">
           {links.map((link) => {
             const active = link.href === "/admin" ? path === link.href : path.startsWith(link.href);
             return (
@@ -30,7 +30,7 @@ export function AdminNav({ links }: { links: { href: string; label: string; badg
                 href={link.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium",
+                  "inline-flex shrink-0 items-center gap-2 rounded-full px-2 py-2 text-sm font-medium",
                   active ? "bg-white/14 text-paper" : "text-paper/70 hover:text-paper",
                 )}
               >

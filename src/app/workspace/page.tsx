@@ -7,6 +7,7 @@ import { workspaceForTeam } from "@/lib/rbac";
 import { isEducationalVideoTaker, isOneTimeMember, isPromotionalMember } from "@/lib/one-time";
 import { fullTitle } from "@/lib/script-order";
 import { VelourButton } from "@/components/ui/velour-button";
+import { WarningCard } from "@/components/workspace/warning-card";
 
 export const metadata = { title: "Workspace" };
 
@@ -98,6 +99,8 @@ export default async function WorkspaceHome() {
           You&apos;ve finished <strong className="text-volt">{finished} {finished === 1 ? "video" : "videos"}</strong> for AP Blitz.
         </p>
       ) : null}
+
+      {founder ? null : <WarningCard userId={user.id} className="mt-7" />}
 
       <section className="glass mt-7 flex flex-wrap items-center justify-between gap-6 rounded-[2.2rem] p-7 md:p-10">
         <div className="min-w-0 max-w-xl">
