@@ -76,3 +76,12 @@ test("script headings survive the line breaks browsers save", () => {
     { label: null, text: "Just a line" },
   ]);
 });
+
+test("a range of topics stays in its own unit", () => {
+  assert.deepEqual(unitOf({ title: "Ap World 3.1-3.2", apUnit: "Unit 3 Topic 1-2" }), [3, 1]);
+  assert.deepEqual(unitOf({ title: "Ap World 2.5-2.7", apUnit: "Unit 2 Topic 5-7" }), [2, 5]);
+  assert.deepEqual(unitOf({ title: "AP World 4.4-4.5", apUnit: "4.4-4.5" }), [4, 4]);
+  assert.deepEqual(unitOf({ title: "Ap World 3.3-3.4", apUnit: null }), [3, 3]);
+  assert.deepEqual(unitOf({ title: "Unit 1.3 Neurons", apUnit: null }), [1, 3]);
+  assert.equal(shortTitle({ title: "Ap World 3.1-3.2", apUnit: "Unit 3 Topic 1-2" }), "Ap World 3.1-3.2");
+});
