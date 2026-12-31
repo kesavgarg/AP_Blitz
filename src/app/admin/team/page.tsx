@@ -17,6 +17,8 @@ const memberInclude = {
 
 type Person = Prisma.UserGetPayload<{ include: typeof memberInclude }>;
 
+export const metadata = { title: "Team" };
+
 export default async function AdminTeamPage() {
   await requireFounder();
   const seoTeam = await prisma.team.findUnique({ where: { key: "SEO" }, select: { id: true } });
@@ -40,7 +42,7 @@ export default async function AdminTeamPage() {
 
   return (
     <div className="max-w-5xl">
-      <h1 className="font-display text-4xl">Team</h1>
+      <h1 className="font-display text-4xl md:text-6xl">Team</h1>
       <p className="mt-2 text-sm text-paper/60">
         Open anyone to see and change their details, roles and videos. Only you can change these.
       </p>
@@ -49,12 +51,13 @@ export default async function AdminTeamPage() {
         <span className="rounded-full bg-white/10 px-3 py-1">{blitzers.length} Blitzers</span>
       </div>
 
-      <details className="mt-6 rounded-3xl border border-white/10 bg-navy">
-        <summary className="cursor-pointer list-none px-5 py-4 font-display text-xl">+ Add someone to the team</summary>
-        <div className="-mt-8 px-0 pb-1">
-          <AddMemberForm
-            roles={ROLES.filter((r) => isActiveTeamKey(r.key)).map((r) => ({ key: r.key, shortName: r.shortName }))}
-          />
+      <details className="group mt-6 rounded-[2rem] border border-white/10 bg-navy">
+        <summary className="flex cursor-pointer items-center justify-between px-6 py-5 font-display text-2xl font-bold">
+          Add someone to the team
+          <span aria-hidden="true" className="text-volt transition group-open:rotate-45">+</span>
+        </summary>
+        <div className="px-6 pb-7">
+          <AddMemberForm roles={ROLES.filter((r) => isActiveTeamKey(r.key)).map((r) => ({ key: r.key, name: r.name }))} />
         </div>
       </details>
 

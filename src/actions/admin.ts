@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireFounder, hashPassword, revokeUserSessions } from "@/lib/auth";
 import { logActivity, notify } from "@/lib/activity";
 import { appUrl, sendAcceptance, sendBlitzerPromoted, sendPlacedOnTeam, sendRejection, sendTestEmail } from "@/lib/email";
-import { getRoleByKey, isActiveTeamKey } from "@/lib/roles";
+import { getRoleByKey, ROLES, isActiveTeamKey } from "@/lib/roles";
 import { ensureFiveForFive } from "@/lib/teams";
 import { getOrgSettings } from "@/lib/settings";
 import { cleanInstagramUrl } from "@/lib/videos";
@@ -57,7 +57,8 @@ export async function rejectApplication(formData: FormData) {
 }
 
 export async function acceptApplication(formData: FormData) {
-  const admin = await requireAdmin();
+  // Accepting someone hands out roles, and only Kesav does that.
+  const admin = await requireFounder();
   const id = String(formData.get("id") || "");
   const roles = formData
     .getAll("roles")
@@ -73,6 +74,9 @@ export async function acceptApplication(formData: FormData) {
   const app = await prisma.application.findUnique({ where: { id } });
   if (!app) return;
   if (selected.includes("FIVE_FOR_FIVE")) await ensureFiveForFive();
+  // A one-video applicant accepted with real roles joins the team instead of getting the one-video steps.
+  const joinsTeam = app.commitment === "ONE_TIME" && formData.get("joinTeam") === "true";
+  const oneVideo = app.commitment === "ONE_TIME" && !joinsTeam;
 
   const teams = await prisma.team.findMany({ where: { key: { in: selected } } });
   if (!teams.length) return;
@@ -140,7 +144,7 @@ export async function acceptApplication(formData: FormData) {
   const site = await appUrl();
   const setupUrl = `${site}/setup-account?token=${inviteToken}`;
   const loginUrl = `${site}/login?email=${encodeURIComponent(email)}`;
-  const oneTimeNote = app.commitment === "ONE_TIME"
+  const oneTimeNote = oneVideo
     ? "<p>Log in after you choose a password. You'll see what AP Blitz is, pick one video that will be posted, then send that video to Kesav.</p>"
     : "";
   const mail = keepBlitzerPassword
@@ -151,6 +155,7 @@ export async function acceptApplication(formData: FormData) {
     where: { id },
     data: {
       status: "ACCEPTED",
+      ...(joinsTeam ? { commitment: "FULL_TIME" as const, videoLane: "" as const } : {}),
       assignedRole: primary,
       reviewedAt: new Date(),
       reviewedById: admin.id,
@@ -163,10 +168,10 @@ export async function acceptApplication(formData: FormData) {
   await notify({
     userId: userId!,
     title: "Welcome to AP Blitz",
-    body: app.commitment === "ONE_TIME"
+    body: oneVideo
       ? "You're accepted. Log in, see what AP Blitz is, then pick the video that will be posted."
       : `You're accepted as a ${roleName}. Log in to open the workspace.`,
-    href: app.commitment === "ONE_TIME" ? "/workspace/about" : "/workspace",
+    href: oneVideo ? "/workspace/about" : "/workspace",
   });
   await logActivity({
     userId: admin.id,
@@ -203,7 +208,8 @@ export async function updateMemberRole(formData: FormData) {
 }
 
 export async function placeOneTimeMember(formData: FormData) {
-  const admin = await requireAdmin();
+  // Accepting someone hands out roles, and only Kesav does that.
+  const admin = await requireFounder();
   const id = String(formData.get("id") || "");
   const roles = formData
     .getAll("roles")
@@ -262,20 +268,22 @@ export async function createMemberDirectly(_prev: CreateMemberState, formData: F
   const email = text("email").toLowerCase();
   const phone = text("phone");
   const password = String(formData.get("password") ?? "");
-  const teamKey = text("teamKey") as TeamKey;
+  const picked = new Set(formData.getAll("roles").map(String));
+  const selected = ROLES.filter((role) => picked.has(role.key) && isActiveTeamKey(role.key));
   if (!firstName || !lastName) return { error: "Add their first and last name." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "That email doesn't look right." };
   if (phone.length < 7) return { error: "Add their phone number." };
   if (password.length < 8) return { error: "Use a password with at least 8 characters." };
-  if (!isActiveTeamKey(teamKey)) return { error: "Pick a role." };
+  if (!selected.length) return { error: "Pick at least one role." };
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) {
     return { error: "Someone already has an account with that email." };
   }
-  if (teamKey === "FIVE_FOR_FIVE") await ensureFiveForFive();
-  const team = await prisma.team.findUnique({ where: { key: teamKey } });
-  if (!team) return { error: "That role doesn't exist yet." };
+  if (selected.some((role) => role.key === "FIVE_FOR_FIVE")) await ensureFiveForFive();
+  const teams = await prisma.team.findMany({ where: { key: { in: selected.map((role) => role.key) } } });
+  if (teams.length !== selected.length) return { error: "One of those roles doesn't exist yet." };
+  const roleName = selected.map((role) => role.name).join(", ");
 
-  await prisma.user.create({
+  const created = await prisma.user.create({
     data: {
       email,
       firstName,
@@ -285,17 +293,30 @@ export async function createMemberDirectly(_prev: CreateMemberState, formData: F
       isActive: true,
       mustChangePassword: false,
       passwordHash: await hashPassword(password),
-      memberships: { create: { teamId: team.id } },
+      memberships: { create: teams.map((team) => ({ teamId: team.id })) },
     },
   });
   await logActivity({
     userId: founder.id,
-    action: `${founder.firstName} added ${firstName} ${lastName} to the team`,
+    action: `${founder.firstName} added ${firstName} ${lastName} as ${roleName}`,
     objectType: "User",
   });
   revalidatePath("/admin/team");
   revalidatePath("/workspace/team");
-  return { added: `${firstName} ${lastName} can log in now with ${email} and the password you set.` };
+  const ready = `${firstName} ${lastName} can log in now with ${email} and the password you set.`;
+  if (formData.get("sendLink") !== "on") return { added: ready };
+  const token = `${crypto.randomUUID().replaceAll("-", "")}${crypto.randomUUID().replaceAll("-", "")}`;
+  await prisma.inviteToken.create({
+    data: { userId: created.id, token, expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) },
+  });
+  const site = await appUrl();
+  const mail = await sendAcceptance(email, firstName, roleName, password, {
+    setupUrl: `${site}/setup-account?token=${token}`,
+    loginUrl: `${site}/login`,
+  });
+  return {
+    added: mail.sent ? `${ready} The email is on its way.` : `${ready} The email didn't send, so text them the details.`,
+  };
 }
 
 export async function addMemberToTeam(formData: FormData) {

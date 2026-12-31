@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Admin calendar" };
+
 export default async function AdminCalendarPage({
   searchParams,
 }: {

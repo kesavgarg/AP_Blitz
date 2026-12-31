@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { isFounder, onTeam, requireUser } from "@/lib/auth";
 import { CONTENT_STATUS_LABELS, formatDateTime, pipelineIndex, PIPELINE_STEPS } from "@/lib/utils";
 
+export const metadata = { title: "Work item" };
+
 export default async function ContentDetail({
   params,
 }: {

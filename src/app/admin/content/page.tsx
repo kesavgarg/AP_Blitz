@@ -4,6 +4,8 @@ import { requireAdmin } from "@/lib/auth";
 import { moveContentStage } from "@/actions/pipeline";
 import { WORK_STAGES } from "@/lib/stages";
 
+export const metadata = { title: "Videos" };
+
 export default async function AdminContentPage() {
   await requireAdmin();
   const items = await prisma.contentItem.findMany({

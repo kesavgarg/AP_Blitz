@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { formatDateTime } from "@/lib/utils";
 
+export const metadata = { title: "Emails" };
+
 export default async function EmailsPage() {
   await requireAdmin();
   const emails = await prisma.outgoingEmail.findMany({

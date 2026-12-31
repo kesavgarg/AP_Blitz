@@ -2,21 +2,57 @@ import { requireFounder } from "@/lib/auth";
 import { getOrgSettings } from "@/lib/settings";
 import { prisma } from "@/lib/prisma";
 import { saveOrgSettings, testEmailSettings, addShowcaseClip, deleteShowcaseClip } from "@/actions/admin";
-import { uploadGuideVideo } from "@/actions/guides";
+import { saveRecordingDoc, uploadGuidePdf, uploadGuideVideo } from "@/actions/guides";
+import { getTeamLinks } from "@/lib/team-links";
 import { SubmitButton } from "@/components/ui/submit-button";
 
-export default async function SettingsPage() {
+export const metadata = { title: "Settings" };
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ note?: string }> }) {
   await requireFounder();
+  const { note } = await searchParams;
+  const links = await getTeamLinks();
   const s = await getOrgSettings();
   const clips = await prisma.showcaseClip.findMany({ orderBy: { sortOrder: "asc" } });
   const emailReady = Boolean(s.smtpHost && s.smtpUser && s.smtpPass);
   return (
     <div className="max-w-2xl">
-      <h1 className="font-display text-4xl">Organization settings</h1>
-      <p className="mt-2 text-paper/60">
-        Swap the founder video, contact info, branding, and the email account that sends
-        application decisions.
-      </p>
+      <h1 className="font-display text-4xl md:text-6xl">Settings</h1>
+
+      <section id="team-links" className="mt-6 scroll-mt-6 space-y-6 rounded-3xl border border-white/10 bg-navy p-5 md:p-7">
+        <div>
+          <h2 className="font-display text-2xl">Team docs</h2>
+          <p className="mt-1 text-sm text-paper/60">Shown in the welcome slideshow, on How to record, and in the sidebar.</p>
+        </div>
+        {note ? (
+          <p role="status" className="rounded-2xl bg-volt/15 px-4 py-3 text-sm">
+            {note}
+          </p>
+        ) : null}
+        <form action={saveRecordingDoc} className="space-y-3">
+          <Field name="url" label="Recording doc link (Google Docs share link)" defaultValue={links.recordingDoc} />
+          <SubmitButton className="velour" pendingLabel="Saving…">
+            Save the link
+          </SubmitButton>
+        </form>
+        <form action={uploadGuidePdf} className="space-y-3 border-t border-white/10 pt-6">
+          <label className="block text-sm">
+            New member guide PDF, up to 4 MB
+            <input name="pdf" type="file" accept="application/pdf,.pdf" required className="mt-2 block w-full text-sm" />
+          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <SubmitButton className="velour" pendingLabel="Uploading…">
+              {links.guidePdf ? "Replace the PDF" : "Upload the PDF"}
+            </SubmitButton>
+            <a href="/api/guide-pdf" target="_blank" rel="noopener noreferrer" className="text-sm text-volt underline underline-offset-4">
+              {links.guidePdf ? "Open the current one" : "See what shows until you upload it"}
+            </a>
+          </div>
+        </form>
+        <a href="/welcome?again=1" className="inline-block border-t border-white/10 pt-6 text-sm text-volt underline underline-offset-4">
+          Preview the welcome slideshow
+        </a>
+      </section>
       <form action={saveOrgSettings} className="mt-6 space-y-3 rounded-3xl border border-white/10 bg-navy p-5">
         <Field name="orgName" label="Org name" defaultValue={s.orgName} />
         <Field name="brandTagline" label="Tagline" defaultValue={s.brandTagline} />
@@ -63,10 +99,11 @@ export default async function SettingsPage() {
             className="mt-1 w-full rounded-xl bg-ink px-3 py-2"
           />
         </label>
-        <button className="rounded-full bg-volt px-4 py-2 font-semibold text-ink">Save settings</button>
+        <button className="velour">Save settings</button>
       </form>
 
-      <form action={addShowcaseClip} className="mt-4 space-y-3 rounded-3xl border border-white/10 bg-navy p-5">
+      <section className="mt-4 rounded-3xl border border-white/10 bg-navy p-5">
+      <form action={addShowcaseClip} className="space-y-3">
         <h2 className="font-display text-2xl">Homepage examples</h2>
         <p className="text-sm text-paper/60">
           Paste Instagram reel links (or YouTube shorts) so visitors can see what AP Blitz actually posts.
@@ -74,6 +111,7 @@ export default async function SettingsPage() {
         <Field name="title" label="Title" defaultValue="" />
         <Field name="url" label="Instagram reel / YouTube URL" defaultValue="" />
         <SubmitButton className="rounded-full border border-white/20 px-4 py-2 text-sm">Add example</SubmitButton>
+      </form>
         <div className="space-y-2 pt-2">
           {clips.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-3 rounded-xl bg-ink px-3 py-2 text-sm">
@@ -87,7 +125,7 @@ export default async function SettingsPage() {
             </div>
           ))}
         </div>
-      </form>
+      </section>
 
       <form action={uploadGuideVideo} className="mt-4 space-y-3 rounded-3xl border border-white/10 bg-navy p-5">
         <h2 className="font-display text-2xl">How to record</h2>
@@ -99,7 +137,7 @@ export default async function SettingsPage() {
         <p className="text-sm text-paper/60">
           {s.howToRecordFileId ? "A video is already on the How to record page. Uploading replaces it." : "Nothing uploaded yet. The page is ready and will play this once you upload it."}
         </p>
-        <button className="rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">Upload how to record</button>
+        <button className="velour">Upload how to record</button>
       </form>
 
       <form action={uploadGuideVideo} className="mt-4 space-y-3 rounded-3xl border border-white/10 bg-navy p-5">
@@ -112,7 +150,7 @@ export default async function SettingsPage() {
         <p className="text-sm text-paper/60">
           {s.promoGuideFileId ? "A video is already on the How to record and edit page. Uploading replaces it." : "Nothing uploaded yet. The page is ready and will play this once you upload it."}
         </p>
-        <button className="rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">Upload how to record and edit</button>
+        <button className="velour">Upload how to record and edit</button>
       </form>
 
       <form action={testEmailSettings} className="mt-4 space-y-3 rounded-3xl border border-white/10 bg-navy p-5">

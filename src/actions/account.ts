@@ -159,7 +159,7 @@ export async function resetPasswordAction(
     include: { user: true },
   });
   if (!reset || reset.usedAt || reset.expiresAt < new Date() || !reset.user.isActive) {
-    return { error: "This reset link is invalid or expired." };
+    return { error: "This reset link was already used or has expired. Ask for a new one." };
   }
   const passwordHash = await hashPassword(parsed.data.password);
   await prisma.$transaction([

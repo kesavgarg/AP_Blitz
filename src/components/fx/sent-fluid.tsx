@@ -71,6 +71,8 @@ export interface SentFluidProps {
     digitSize?: number
     /** Where the tank sits in the frame, and how it is turned and leaned. */
     placement?: Partial<Placement>
+    /** Called once, when the letters have dropped in. */
+    onLanded?: () => void
     /** The fluid filling in and the digits dropping, on load. */
     entrance?: Partial<Entrance>
     /** What stirs the fluid and what the pointer can do. */
@@ -1702,6 +1704,7 @@ export default function SentFluid(props: SentFluidProps) {
         speed = DEFAULTS.speed,
         advanced,
         style,
+        onLanded,
     } = props
     const lf = { ...DEFAULT_LIFE, ...life }
     const pl = { ...DEFAULT_PLACEMENT, ...placement }
@@ -1715,6 +1718,8 @@ export default function SentFluid(props: SentFluidProps) {
     const handlesRef = useRef<HTMLDivElement>(null)
     const wakeRef = useRef<() => void>(() => {})
     const [fallback, setFallback] = useState(false)
+    const landedRef = useRef(onLanded)
+    landedRef.current = onLanded
 
     const cfg = { digits, background, waterLevel, waterColor, lf, digitSize, pl, en, ia, speed, adv }
     const live = useRef({ cfg })
@@ -2507,7 +2512,7 @@ export default function SentFluid(props: SentFluidProps) {
             const f = document.fonts
             if (!f || !f.load) return
             void f
-                .load(`${DIGIT_WEIGHT} ${GLYPH_PX}px ${SANS}`, "0123456789SENT")
+                .load(`${DIGIT_WEIGHT} ${GLYPH_PX}px ${SANS}`, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
                 .then(() => {
                     fontsReady++
                     wake()
@@ -3239,7 +3244,10 @@ export default function SentFluid(props: SentFluidProps) {
 
             const prevClock = clock
             clock += dt
-            if (!entranceDone && clock >= FILL_TIME + 2) entranceDone = true
+            if (!entranceDone && clock >= FILL_TIME + 2) {
+                entranceDone = true
+                landedRef.current?.()
+            }
             for (const b of bodies)
                 if (!b.released && clock >= b.releaseAt) {
                     b.released = true

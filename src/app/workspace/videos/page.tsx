@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Videos" };
+
 export default async function WorkspaceVideosPage({
   searchParams,
 }: {

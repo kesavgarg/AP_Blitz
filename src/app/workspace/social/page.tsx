@@ -4,6 +4,8 @@ import { isFounder, onTeam, requireUser } from "@/lib/auth";
 import { submitSocialIdea, approveIdea } from "@/actions/content";
 import { formatDateTime } from "@/lib/utils";
 
+export const metadata = { title: "Ideas" };
+
 export default async function SocialWorkspace() {
   const user = await requireUser();
   if (!onTeam(user, "SOCIAL_MEDIA") && !isFounder(user)) notFound();

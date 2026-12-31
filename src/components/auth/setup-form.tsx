@@ -22,8 +22,9 @@ export function SetupForm({ token }: { token: string }) {
           name="password"
           type="password"
           required
+          autoComplete="new-password"
           minLength={10}
-          className="mt-1.5 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3 outline-none focus:border-volt/40"
+          className="mt-1.5 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base"
         />
       </label>
       <label className="block text-sm">
@@ -32,15 +33,16 @@ export function SetupForm({ token }: { token: string }) {
           name="confirm"
           type="password"
           required
-          className="mt-1.5 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3 outline-none focus:border-volt/40"
+          autoComplete="new-password"
+          className="mt-1.5 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base"
         />
       </label>
       <p className="text-xs text-muted">At least 10 characters, with a letter and a number.</p>
       <button
         disabled={pending}
-        className="w-full rounded-full bg-volt py-3 font-semibold text-ink disabled:opacity-60"
+        className="velour w-full !py-4 !text-base"
       >
-        {pending ? "Saving…" : "Create account"}
+        {pending ? "Saving…" : "Save and go in"}
       </button>
     </form>
   );

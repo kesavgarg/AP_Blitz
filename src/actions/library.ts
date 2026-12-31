@@ -333,6 +333,6 @@ export async function setRequestStatusAction(formData: FormData) {
     kind: "requestUpdates",
     dedupeKey: `request:${id}:${status}:${linked ?? "none"}`,
   });
-  revalidatePath("/admin/requests");
+  revalidatePath("/admin/feedback");
   revalidatePath("/student/requests");
 }

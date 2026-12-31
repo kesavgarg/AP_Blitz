@@ -3,6 +3,8 @@ import { requireFounder } from "@/lib/auth";
 import { revokeSessionAction } from "@/actions/admin";
 import { formatDateTime } from "@/lib/utils";
 
+export const metadata = { title: "Sessions" };
+
 export default async function SessionsPage() {
   await requireFounder();
   const sessions = await prisma.session.findMany({

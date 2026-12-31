@@ -11,6 +11,16 @@ import { saveUpload } from "@/lib/files";
 import { slugifySubject } from "@/lib/ap-subjects";
 import { isOneTimeMember } from "@/lib/one-time";
 
+/**
+ * Messaging is archived: nothing new can be sent, and every old conversation stays in the database.
+ * Set this to false to bring it back.
+ */
+const MESSAGES_ARCHIVED = true;
+
+function stopIfArchived() {
+  if (MESSAGES_ARCHIVED) redirect("/workspace/messages");
+}
+
 async function loadChannel(id: string) {
   return prisma.messageChannel.findUnique({
     where: { id },
@@ -73,6 +83,7 @@ async function notifyChannelMembers(
 }
 
 export async function sendMessage(formData: FormData) {
+  stopIfArchived();
   const user = await requireTeam();
   const channelId = String(formData.get("channelId") || "");
   const body = String(formData.get("body") || "").trim();
@@ -123,6 +134,7 @@ export async function sendMessage(formData: FormData) {
 }
 
 export async function createSubjectChannel(formData: FormData) {
+  stopIfArchived();
   const user = await requireAdmin();
   const apSubject = String(formData.get("apSubject") || "").trim();
   if (!apSubject) return;
@@ -152,6 +164,7 @@ export async function createSubjectChannel(formData: FormData) {
 }
 
 export async function openDirectMessage(formData: FormData) {
+  stopIfArchived();
   const user = await requireTeam();
   const otherId = String(formData.get("userId") || "");
   if (!otherId || otherId === user.id) return;
@@ -179,6 +192,7 @@ export async function openDirectMessage(formData: FormData) {
 }
 
 export async function broadcastToTeam(formData: FormData) {
+  stopIfArchived();
   const user = await requireAdmin();
   const title = String(formData.get("title") || "").trim();
   const body = String(formData.get("body") || "").trim();
@@ -229,6 +243,7 @@ export async function broadcastToTeam(formData: FormData) {
 }
 
 export async function pinMessage(formData: FormData) {
+  stopIfArchived();
   const user = await requireTeam();
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.message.findUnique({
@@ -250,6 +265,7 @@ export async function pinMessage(formData: FormData) {
 }
 
 export async function deleteMessage(formData: FormData) {
+  stopIfArchived();
   const user = await requireTeam();
   const messageId = String(formData.get("messageId") || "");
   const message = await prisma.message.findUnique({

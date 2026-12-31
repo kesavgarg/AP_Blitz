@@ -1,13 +1,14 @@
+import Link from "next/link";
+
 export default function NotFound() {
   return (
-    <div className="mesh grid min-h-screen place-items-center px-4 text-center">
-      <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-volt">404</p>
-        <h1 className="mt-3 font-display text-5xl">This page isn&apos;t a thing.</h1>
-        <p className="mt-3 text-paper/70">It may not exist, or you may not have access to it.</p>
-        <a href="/" className="mt-8 inline-flex rounded-full bg-volt px-5 py-3 font-semibold text-ink">
-          Back to AP Blitz
-        </a>
+    <div className="grid min-h-screen place-items-center px-4 text-center">
+      <div className="glass max-w-xl rounded-[2.2rem] p-9 md:p-12">
+        <h1 className="font-display text-5xl leading-none">There&apos;s nothing here.</h1>
+        <p className="mt-4 text-lg text-paper/70">The link may be old, or the page may need a different account.</p>
+        <Link href="/" className="velour mt-8 !px-7 !py-4 !text-base">
+          Go to AP Blitz
+        </Link>
       </div>
     </div>
   );

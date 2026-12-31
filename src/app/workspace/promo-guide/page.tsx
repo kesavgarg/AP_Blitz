@@ -7,6 +7,8 @@ import { GuidePlayer } from "@/components/workspace/guide-player";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "How to record and edit" };
+
 export default async function PromoGuidePage() {
   const user = await requireTeam();
   const promo = await isPromotionalMember(user.id, user.role);

@@ -2,27 +2,27 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+const SIZES = { xs: 48, sm: 64, md: 104, lg: 180 };
+
 export function BrandMark({
   className,
   size = "sm",
+  href = "/",
 }: {
   className?: string;
-  size?: "sm" | "md" | "lg";
+  size?: keyof typeof SIZES;
+  href?: string;
 }) {
-  const dim = size === "lg" ? 180 : size === "md" ? 112 : 72;
+  const dim = SIZES[size];
   return (
-    <Link href="/" className={cn("inline-flex shrink-0 items-center", className)} aria-label="AP Blitz home">
+    <Link href={href} className={cn("inline-flex shrink-0 items-center", className)} aria-label="AP Blitz home">
       <Image
         src="/logo-ap-blitz.png"
         alt="AP Blitz"
         width={dim}
         height={dim}
-        className={cn(
-          "object-contain",
-          size === "lg" && "h-[180px] w-[180px]",
-          size === "md" && "h-28 w-28",
-          size === "sm" && "h-[72px] w-[72px]",
-        )}
+        style={{ width: dim, height: dim }}
+        className="rounded-full object-contain"
         priority
       />
     </Link>

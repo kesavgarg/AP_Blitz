@@ -18,6 +18,8 @@ export const dynamic = "force-dynamic";
 
 const field = "w-full rounded-xl border border-black/10 px-3 py-2 text-sm";
 
+export const metadata = { title: "5 For 5" };
+
 export default async function CourseDocPage({
   params,
   searchParams,

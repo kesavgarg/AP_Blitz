@@ -1,19 +1,9 @@
-import { Outfit, Syne } from "next/font/google";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { HapticRoot } from "@/components/haptic-root";
 import { PwaRegister } from "@/components/pwa-register";
 import { InteractiveStars } from "@/components/interactive-stars";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-});
-
-const syne = Syne({
-  subsets: ["latin"],
-  variable: "--font-syne",
-});
+import { bodyFont, displayFont, wordmarkFont } from "@/lib/fonts";
 
 const siteUrl = process.env.APP_URL?.trim() || "https://www.apblitz.com";
 
@@ -44,9 +34,14 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  themeColor: "#070506",
+  viewportFit: "cover",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${outfit.variable} ${syne.variable} h-full antialiased`}>
+    <html lang="en" className={`${bodyFont.variable} ${displayFont.variable} ${wordmarkFont.variable} h-full antialiased`}>
       <body className="min-h-full bg-ink font-sans text-paper">
         <HapticRoot />
         <PwaRegister />

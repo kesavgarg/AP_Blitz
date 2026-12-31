@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { createMeeting } from "@/actions/meetings";
 import { formatDateTime } from "@/lib/utils";
 
+export const metadata = { title: "Meetings" };
+
 export default async function MeetingsPage() {
   const user = await requireUser();
   const meetings = await prisma.meeting.findMany({

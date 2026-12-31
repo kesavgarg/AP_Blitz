@@ -20,8 +20,9 @@ function isNextRedirect(err: unknown) {
   );
 }
 
-function scriptPath(opts: { id?: string; subject?: string; error?: string }) {
+function scriptPath(opts: { id?: string; subject?: string; error?: string; view?: string }) {
   const q = new URLSearchParams();
+  if (opts.view) q.set("view", opts.view);
   if (opts.id) q.set("id", opts.id);
   if (opts.subject) q.set("subject", opts.subject);
   if (opts.error) q.set("error", opts.error);
@@ -248,9 +249,20 @@ export async function deleteScript(formData: FormData) {
       redirect(scriptPath({ id, subject: script.apSubject ?? undefined, error: "Only script writers and Kesav can delete scripts." }));
     }
     const subject = script.apSubject ?? "";
+    const video = script.contentItem.video;
+    const started = Boolean(video?.rawFileId || video?.editedFileId);
     await prisma.script.delete({ where: { id } });
-    if (!script.contentItem.video && !script.contentItem.socialIdea) {
+    // The work item goes too, unless a video file is already attached to it.
+    if (!started && !script.contentItem.socialIdea) {
       await prisma.contentItem.delete({ where: { id: script.contentItemId } }).catch(() => undefined);
+    }
+    if (video?.creatorId && video.creatorStatus !== "done" && video.creatorId !== user.id) {
+      await notify({
+        userId: video.creatorId,
+        title: "A script you accepted was deleted",
+        body: `${user.firstName} deleted "${script.title}". Pick another one.`,
+        href: "/workspace/open-scripts",
+      });
     }
     await logActivity({
       userId: user.id,
@@ -258,6 +270,8 @@ export async function deleteScript(formData: FormData) {
       objectType: "Script",
       objectId: id,
     });
+    revalidatePath("/workspace/open-scripts");
+    revalidatePath("/workspace/accepted");
     revalidatePath("/workspace/scripts");
     revalidatePath("/admin/content");
     redirect(scriptPath({ subject: subject || undefined }));
@@ -296,12 +310,12 @@ export async function acceptPublishedScript(formData: FormData) {
     where: { id },
     include: { contentItem: { include: { video: true } } },
   });
-  if (!script || script.status !== "APPROVED" || script.contentItem.video?.creatorId) return;
+  if (!script || script.status !== "APPROVED" || script.contentItem.video?.creatorId) redirect("/workspace/open-scripts?taken=1");
   const claimed = await prisma.script.updateMany({
     where: { id, status: "APPROVED" },
     data: { status: "ASSIGNED" },
   });
-  if (claimed.count !== 1) redirect("/workspace/open-scripts");
+  if (claimed.count !== 1) redirect("/workspace/open-scripts?taken=1");
   const deadline = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   await prisma.contentItem.update({
     where: { id: script.contentItemId },
@@ -319,76 +333,92 @@ export async function acceptPublishedScript(formData: FormData) {
   });
   await history(script.contentItemId, user.id, "Accepted published script", "SCRIPT_APPROVED", "VIDEO_ASSIGNED");
   try {
-    await tellFounderScriptTaken(user, script);
+    await tellAboutAccept(user, script);
   } catch (err) {
-    console.error("[acceptPublishedScript] message", err);
+    console.error("[acceptPublishedScript] notice", err);
   }
   revalidatePath("/workspace/open-scripts");
   revalidatePath("/workspace/accepted");
   revalidatePath("/workspace/scripts");
   revalidatePath("/admin/alerts");
-  redirect("/workspace/accepted");
+  redirect(`/workspace/open-scripts/sent?id=${id}`);
 }
 
-async function tellFounderScriptTaken(
-  user: { id: string; firstName: string },
-  script: { id: string; title: string; apSubject: string | null },
+/** Kesav and whoever wrote the script both hear who took it. */
+async function tellAboutAccept(
+  user: { id: string; firstName: string; lastName: string },
+  script: { id: string; title: string; authorId: string },
 ) {
   const founder = await prisma.user.findFirst({
     where: { role: "FOUNDER", isActive: true },
-    select: { id: true, firstName: true, lastName: true },
+    select: { id: true },
   });
-  if (!founder || founder.id === user.id) return;
-  const slug = `dm:${[user.id, founder.id].sort().join(":")}`;
-  let channel = await prisma.messageChannel.findFirst({ where: { slug }, select: { id: true } });
-  if (!channel) {
-    channel = await prisma.messageChannel.create({
-      data: {
-        slug,
-        kind: "DM",
-        name: `${founder.firstName} ${founder.lastName}`,
-        isPrivate: true,
-        members: { create: [{ userId: user.id }, { userId: founder.id }] },
-      },
-      select: { id: true },
+  const people = new Set([founder?.id, script.authorId].filter((id): id is string => Boolean(id) && id !== user.id));
+  for (const userId of people) {
+    await notify({
+      userId,
+      title: `${user.firstName} ${user.lastName} accepted a script`,
+      body: `${script.title} is off the open list.`,
+      href: `/workspace/scripts?view=accepted&id=${script.id}`,
+      dedupeKey: `script-accept:${script.id}:${user.id}`,
     });
   }
-  const subject = script.apSubject ? ` (${script.apSubject})` : "";
-  await prisma.message.create({
-    data: {
-      channelId: channel.id,
-      authorId: user.id,
-      body: `${user.firstName} accepted "${script.title}"${subject}. It is off everyone else's list, so nobody else can take it.`,
-    },
-  });
-  await notify({
-    userId: founder.id,
-    title: `${user.firstName} accepted a script`,
-    body: `${script.title} is off the open list.`,
-    href: `/workspace/messages/${channel.id}`,
-    dedupeKey: `script-accept:${script.id}`,
-  });
-  revalidatePath(`/workspace/messages/${channel.id}`);
-  revalidatePath("/workspace/messages");
 }
 
-export async function clearScriptForOthers(formData: FormData) {
+/** The video maker is finished: it leaves their Accepted page. Writers and Kesav still see who made it. */
+export async function finishAcceptedScript(formData: FormData) {
   const user = await requireTeam();
   const id = String(formData.get("id") || "");
-  const script = await prisma.script.findUnique({
-    where: { id },
-    include: { contentItem: { include: { video: true } } },
-  });
-  if (!script) redirect("/workspace/accepted");
-  const ownerId = script.contentItem.video?.creatorId;
-  if (!isFounder(user) && ownerId !== user.id) redirect("/workspace/accepted");
-  if (script.status !== "ASSIGNED" && script.status !== "COMPLETED") {
-    await prisma.script.update({ where: { id }, data: { status: "ASSIGNED" } });
-  }
-  revalidatePath("/workspace/open-scripts");
-  revalidatePath("/workspace/scripts");
+  const video = await prisma.video.findUnique({ where: { id }, include: { contentItem: true } });
+  if (!video || (video.creatorId !== user.id && !isFounder(user))) redirect("/workspace/accepted");
+  await prisma.video.update({ where: { id }, data: { creatorStatus: "done" } });
+  await history(video.contentItemId, user.id, "Finished and cleared from Accepted", video.contentItem.status, video.contentItem.status);
   revalidatePath("/workspace/accepted");
-  redirect("/workspace/accepted");
+  revalidatePath("/workspace/scripts");
+  redirect("/workspace/accepted?done=1");
+}
+
+/** Accepted by mistake: put it back so someone else can take it. Only before a file is uploaded. */
+export async function returnAcceptedScript(formData: FormData) {
+  const user = await requireTeam();
+  const id = String(formData.get("id") || "");
+  const video = await prisma.video.findUnique({
+    where: { id },
+    include: { contentItem: { include: { script: true } } },
+  });
+  if (!video || (video.creatorId !== user.id && !isFounder(user))) redirect("/workspace/accepted");
+  const script = video.contentItem.script;
+  if (!script || script.status !== "ASSIGNED" || video.rawFileId || video.editedFileId) redirect("/workspace/accepted");
+  await prisma.$transaction([
+    prisma.video.update({
+      where: { id },
+      data: { creatorId: null, creatorStatus: "assigned", assignedAt: null },
+    }),
+    prisma.contentItem.update({
+      where: { id: video.contentItemId },
+      data: { status: "SCRIPT_APPROVED", ownerId: script.authorId, deadline: null },
+    }),
+    prisma.script.update({ where: { id: script.id }, data: { status: "APPROVED" } }),
+  ]);
+  await history(video.contentItemId, user.id, "Put the script back on the open list", video.contentItem.status, "SCRIPT_APPROVED");
+  revalidatePath("/workspace/open-scripts");
+  revalidatePath("/workspace/accepted");
+  revalidatePath("/workspace/scripts");
+  redirect("/workspace/open-scripts");
+}
+
+/** Kesav only. An archived script is an accepted one moved out of the way; restoring brings it back. */
+export async function archiveScript(formData: FormData) {
+  const user = await requireTeam();
+  if (!isFounder(user)) return;
+  const id = String(formData.get("id") || "");
+  const restore = formData.get("restore") === "true";
+  await prisma.script.updateMany({
+    where: { id, status: restore ? "COMPLETED" : "ASSIGNED" },
+    data: { status: restore ? "ASSIGNED" : "COMPLETED" },
+  });
+  revalidatePath("/workspace/scripts");
+  redirect(scriptPath({ view: restore ? "archived" : "accepted" }));
 }
 
 export async function reviewScript(formData: FormData) {

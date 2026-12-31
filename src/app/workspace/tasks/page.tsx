@@ -4,6 +4,8 @@ import { createTask, updateTaskStatus } from "@/actions/tasks";
 import { formatDateTime } from "@/lib/utils";
 import { getRoleByKey } from "@/lib/roles";
 
+export const metadata = { title: "My tasks" };
+
 export default async function TasksPage() {
   const user = await requireUser();
   const keys = user.teams.map((t) => t.key);

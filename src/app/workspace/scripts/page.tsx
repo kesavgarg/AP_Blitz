@@ -1,184 +1,279 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ScriptStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { canWriteScripts, requireUser } from "@/lib/auth";
-import { deleteScript, publishScript, saveScript } from "@/actions/content";
+import { canWriteScripts, isFounder, requireUser } from "@/lib/auth";
+import { archiveScript, deleteScript, publishScript, saveScript } from "@/actions/content";
 import { SCRIPT_SUBJECTS } from "@/lib/ap-subjects";
+import { groupBySubject, unitLabel } from "@/lib/script-order";
+import { formatDate, cn } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ConfirmSubmit } from "@/components/ui/confirm-submit";
+import { VelourButton } from "@/components/ui/velour-button";
+import { Icon } from "@/components/ui/icon";
 import { LiveRefresh } from "@/components/workspace/live-refresh";
 
 export const dynamic = "force-dynamic";
 
+type View = "open" | "accepted" | "archived";
+const VIEWS: { key: View; label: string }[] = [
+  { key: "open", label: "Open" },
+  { key: "accepted", label: "Accepted" },
+  { key: "archived", label: "Archived" },
+];
+
+function viewOf(status: ScriptStatus): View {
+  if (status === "ASSIGNED") return "accepted";
+  if (status === "COMPLETED") return "archived";
+  return "open";
+}
+
+const INPUT = "w-full rounded-2xl border border-black/10 px-4 py-3";
+
+export const metadata = { title: "Scripts" };
+
 export default async function ScriptsWorkspace({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; subject?: string; error?: string }>;
+  searchParams: Promise<{ id?: string; subject?: string; error?: string; view?: string }>;
 }) {
   const user = await requireUser();
   if (!canWriteScripts(user)) notFound();
-  const { id, subject, error } = await searchParams;
+  const founder = isFounder(user);
+  const params = await searchParams;
   const scripts = await prisma.script.findMany({
-    include: { contentItem: { include: { video: true } }, author: true },
-    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      title: true,
+      apSubject: true,
+      apUnit: true,
+      status: true,
+      author: { select: { firstName: true, lastName: true } },
+      contentItem: { select: { video: { select: { creatorId: true, creatorStatus: true, assignedAt: true } } } },
+    },
   });
-  const subjects = Array.from(
-    new Set(scripts.map((s) => s.apSubject).filter((s): s is string => Boolean(s))),
-  ).sort();
-  const filtered = subject ? scripts.filter((s) => (s.apSubject || "Unsorted") === subject) : scripts;
-  const active = filtered.find((s) => s.id === id) ?? filtered[0] ?? null;
+  const takerIds = [...new Set(scripts.map((s) => s.contentItem.video?.creatorId).filter((v): v is string => Boolean(v)))];
+  const takers = await prisma.user.findMany({
+    where: { id: { in: takerIds } },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const takerName = new Map(takers.map((t) => [t.id, `${t.firstName} ${t.lastName}`]));
+  const acceptedBy = (script: (typeof scripts)[number]) => {
+    const taker = script.contentItem.video?.creatorId;
+    return taker ? (takerName.get(taker) ?? "a former member") : null;
+  };
+
+  const asked = params.id ? scripts.find((s) => s.id === params.id) : undefined;
+  const view: View = asked
+    ? viewOf(asked.status)
+    : params.view === "accepted" || params.view === "archived"
+      ? params.view
+      : "open";
+  const shown = scripts.filter((s) => viewOf(s.status) === view);
+  const groups = groupBySubject(shown);
+  const openSubject = asked?.apSubject ?? params.subject ?? groups[0]?.subject;
+  const active = asked ?? groups.find((g) => g.subject === openSubject)?.items[0] ?? groups[0]?.items[0] ?? null;
+  const body = active ? ((await prisma.script.findUnique({ where: { id: active.id }, select: { body: true } }))?.body ?? "") : "";
+  const activeTaker = active ? acceptedBy(active) : null;
+  const activeVideo = active?.contentItem.video;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+    <div>
       <LiveRefresh />
-      <aside className="rounded-3xl bg-white p-3 shadow-sm">
-        <h1 className="px-2 font-display text-xl">Scripts</h1>
-        <p className="mt-1 px-2 text-xs text-ink/50">
-          Write a script, then publish it. An educational video maker can accept it.
-        </p>
-        <div className="mt-3 flex flex-wrap gap-1 px-1">
-          <FilterChip href="/workspace/scripts" active={!subject} label="All" />
-          {subjects.map((s) => (
-            <FilterChip
-              key={s}
-              href={`/workspace/scripts?subject=${encodeURIComponent(s)}`}
-              active={subject === s}
-              label={s.replace(/^AP /, "")}
-            />
-          ))}
-          {scripts.some((s) => !s.apSubject) ? (
-            <FilterChip
-              href="/workspace/scripts?subject=Unsorted"
-              active={subject === "Unsorted"}
-              label="Unsorted"
-            />
-          ) : null}
-        </div>
-        <form action={saveScript} className="mt-3 space-y-2 px-2">
+      <div className="flex flex-wrap items-end justify-between gap-5">
+        <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">Scripts</h1>
+        <form action={saveScript} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="title" value="Untitled script" />
           <input type="hidden" name="body" value="" />
           <select
             name="apSubject"
-            defaultValue={subject && subject !== "Unsorted" ? subject : ""}
-            className="w-full rounded-xl border px-2 py-1.5 text-xs"
+            aria-label="Subject for the new script"
+            defaultValue={openSubject && openSubject !== "No subject" ? openSubject : ""}
+            className="max-w-full rounded-full border border-black/10 px-4 py-3 text-sm"
           >
-            <option value="">AP subject</option>
+            <option value="">Pick a subject</option>
             {SCRIPT_SUBJECTS.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
-          <SubmitButton className="w-full rounded-xl bg-ink py-2 text-sm text-paper" pendingLabel="Creating…">
+          <VelourButton width={156} height={54} pendingLabel="Creating…">
             New script
-          </SubmitButton>
+          </VelourButton>
         </form>
-        <div className="mt-3 space-y-1">
-          {filtered.length === 0 ? (
-            <p className="px-2 text-xs text-ink/40">No scripts in this subject yet.</p>
-          ) : (
-            filtered.map((s) => (
-              <Link
-                key={s.id}
-                href={`/workspace/scripts?id=${s.id}${s.apSubject ? `&subject=${encodeURIComponent(s.apSubject)}` : ""}`}
-                className={`block rounded-xl px-3 py-2 text-sm ${s.id === active?.id ? "bg-ink text-paper ring-2 ring-volt" : "hover:bg-black/5"}`}
-              >
-                <p className="truncate font-medium">{s.title || "Untitled"}</p>
-                <p className="text-[10px] opacity-70">
-                  {s.apSubject ? `${s.apSubject} · ` : ""}
-                  {s.author ? `${s.author.firstName} · ` : ""}
-                  {String(s.status ?? "DRAFT").replaceAll("_", " ")}
-                </p>
-              </Link>
-            ))
-          )}
-        </div>
-      </aside>
-      {active ? (
-        <div className="rounded-3xl bg-white p-6 shadow-sm">
-          <p className="text-xs uppercase tracking-wider text-ink/40">
-            Editing this script only · {active.apSubject || "No AP subject yet"}
-          </p>
-          {error ? (
-            <p className="mt-3 rounded-2xl bg-coral/10 px-3 py-2 text-sm text-coral">{error}</p>
+      </div>
+
+      <nav aria-label="Script lists" className="mt-6 inline-flex rounded-full bg-white p-1">
+        {VIEWS.map((item) => (
+          <Link
+            key={item.key}
+            href={`/workspace/scripts?view=${item.key}`}
+            aria-current={view === item.key ? "page" : undefined}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold",
+              view === item.key ? "bg-volt text-[#1a0d07]" : "text-ink/70",
+            )}
+          >
+            {item.key === "archived" ? <Icon name="archive" /> : null}
+            {item.label}
+            <span className="opacity-60">{scripts.filter((s) => viewOf(s.status) === item.key).length}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <aside className="rounded-[1.8rem] bg-white p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+          {groups.length === 0 ? (
+            <p className="px-3 py-4 text-sm text-ink/60">
+              {view === "open"
+                ? "No open scripts. Start one with New script."
+                : view === "accepted"
+                  ? "Nobody is working on a script right now."
+                  : "Nothing archived yet."}
+            </p>
           ) : null}
-          <form key={active.id} action={saveScript} className="mt-2 space-y-3">
-            <input type="hidden" name="id" value={active.id} />
-            <input
-              name="title"
-              defaultValue={active.title}
-              placeholder="Script title"
-              className="w-full border-none font-display text-3xl outline-none"
-            />
-            <div className="flex flex-wrap gap-3">
-              <select
-                name="apSubject"
-                defaultValue={active.apSubject ?? ""}
-                className="rounded-xl border px-3 py-2 text-sm"
-              >
-                <option value="">AP subject</option>
-                {SCRIPT_SUBJECTS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-              <input
-                name="apUnit"
-                defaultValue={active.apUnit ?? ""}
-                placeholder="Unit / topic"
-                className="rounded-xl border px-3 py-2 text-sm"
-              />
-            </div>
-            <textarea
-              name="body"
-              defaultValue={active.body}
-              rows={18}
-              className="w-full rounded-2xl border px-4 py-3 font-sans text-sm leading-7"
-              placeholder={"HOOK:\n\nPOINT 1:\n\nPOINT 2:\n\nOUTRO:"}
-            />
-            <SubmitButton className="rounded-full border px-4 py-2 text-sm" pendingLabel="Saving…">
-              Save this script
-            </SubmitButton>
-          </form>
-          {active.status === "ASSIGNED" ? (
-            <p className="mt-4 text-sm text-ink/60">Someone already accepted this. It is off the open list.</p>
-          ) : active.status === "APPROVED" ? (
-            <p className="mt-4 text-sm text-ink/60">Published. An educational video maker can accept it.</p>
-          ) : (
-            <form action={publishScript} className="mt-4">
+          {groups.map((group) => (
+            <details key={group.subject} open={group.subject === (active?.apSubject || "No subject")} className="group">
+              <summary className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 font-display text-lg font-bold text-ink">
+                {group.subject.replace(/^AP /, "")}
+                <span className="text-sm font-medium text-ink/50">{group.items.length}</span>
+              </summary>
+              <div className="space-y-1 pb-3">
+                {group.items.map((s) => {
+                  const on = s.id === active?.id;
+                  const by = acceptedBy(s);
+                  return (
+                    <Link
+                      key={s.id}
+                      href={`/workspace/scripts?id=${s.id}`}
+                      scroll={false}
+                      aria-current={on ? "true" : undefined}
+                      className={cn("flex gap-3 rounded-xl px-3 py-2", on ? "bg-volt text-[#1a0d07]" : "text-ink/80")}
+                    >
+                      <span className="w-12 shrink-0 pt-px text-sm font-bold opacity-70">{unitLabel(s)}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">{s.title || "Untitled"}</span>
+                        <span className="block truncate text-xs opacity-65">
+                          {by ? `Accepted by ${by}` : s.status === "APPROVED" ? "Published, waiting for a maker" : "Draft"}
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
+          ))}
+        </aside>
+
+        {active ? (
+          <div className="rounded-[1.8rem] bg-white p-5 md:p-7">
+            {params.error ? <p className="mb-4 rounded-2xl bg-coral/15 px-4 py-3 text-sm text-coral">{params.error}</p> : null}
+
+            {activeTaker ? (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-volt/12 px-5 py-4">
+                <p className="text-ink">
+                  <strong>{activeTaker}</strong>{" "}
+                  {activeVideo?.creatorStatus === "done"
+                    ? "finished this one"
+                    : activeVideo?.creatorStatus === "submitted"
+                      ? "uploaded the video"
+                      : "accepted this"}
+                  {activeVideo?.assignedAt ? (
+                    <span className="text-ink/60"> (accepted {formatDate(activeVideo.assignedAt)})</span>
+                  ) : null}
+                </p>
+                {founder ? (
+                  <form action={archiveScript}>
+                    <input type="hidden" name="id" value={active.id} />
+                    {view === "archived" ? <input type="hidden" name="restore" value="true" /> : null}
+                    <SubmitButton className="velour" pendingLabel="Moving…">
+                      {view === "archived" ? "Bring it back" : "Archive it"}
+                    </SubmitButton>
+                  </form>
+                ) : null}
+              </div>
+            ) : null}
+
+            <form key={active.id} action={saveScript} className="space-y-4">
               <input type="hidden" name="id" value={active.id} />
-              <SubmitButton className="rounded-full bg-ink px-4 py-2 text-sm text-paper" pendingLabel="Publishing…">
-                Publish
+              <input
+                name="title"
+                aria-label="Title"
+                defaultValue={active.title}
+                placeholder="Script title"
+                className="w-full rounded-xl border-none !bg-transparent font-display text-3xl font-bold"
+              />
+              <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+                <select name="apSubject" aria-label="Subject" defaultValue={active.apSubject ?? ""} className={INPUT}>
+                  <option value="">Pick a subject</option>
+                  {SCRIPT_SUBJECTS.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="apUnit"
+                  aria-label="Unit and topic, like 5.6"
+                  defaultValue={active.apUnit ?? ""}
+                  placeholder="Unit, like 5.6"
+                  className={INPUT}
+                />
+              </div>
+              {unitLabel(active) === "No unit" ? (
+                <p className="text-sm text-coral">Add the unit number so makers get this in the right order.</p>
+              ) : null}
+              <textarea
+                name="body"
+                aria-label="Script"
+                defaultValue={body}
+                rows={18}
+                className={cn(INPUT, "leading-7")}
+                placeholder={"HOOK:\n\nPOINT 1:\n\nPOINT 2:\n\nOUTRO:"}
+              />
+              <SubmitButton className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper" pendingLabel="Saving…">
+                Save changes
               </SubmitButton>
             </form>
-          )}
-          <form action={deleteScript} className="mt-3">
-            <input type="hidden" name="id" value={active.id} />
-            <SubmitButton
-              className="rounded-full border border-coral/40 px-4 py-2 text-sm text-coral"
-              pendingLabel="Deleting…"
-            >
-              Delete this script
-            </SubmitButton>
-          </form>
-        </div>
-      ) : (
-        <div className="rounded-3xl bg-white p-6 text-sm text-ink/60 shadow-sm">
-          {error ? <p className="mb-3 text-coral">{error}</p> : null}
-          Create a script and pick an AP subject so it stays in its own pile.
-        </div>
-      )}
-    </div>
-  );
-}
 
-function FilterChip({ href, active, label }: { href: string; active: boolean; label: string }) {
-  return (
-    <Link
-      href={href}
-      className={`rounded-full px-2.5 py-1 text-[11px] ${active ? "bg-ink text-paper" : "bg-black/5 text-ink/70"}`}
-    >
-      {label}
-    </Link>
+            <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-6">
+              {view === "open" && active.status !== "APPROVED" ? (
+                <form action={publishScript} className="flex flex-wrap items-center gap-4">
+                  <input type="hidden" name="id" value={active.id} />
+                  <VelourButton width={136} height={52} pendingLabel="Publishing…">
+                    Publish
+                  </VelourButton>
+                  <span className="text-sm text-ink/60">Save first. Then makers can accept it.</span>
+                </form>
+              ) : (
+                <p className="text-sm text-ink/60">
+                  {active.author ? `Written by ${active.author.firstName} ${active.author.lastName}` : ""}
+                </p>
+              )}
+              <form action={deleteScript}>
+                <input type="hidden" name="id" value={active.id} />
+                <ConfirmSubmit
+                  className="inline-flex items-center gap-2 rounded-full border border-coral/40 px-4 py-2.5 text-sm font-semibold text-coral"
+                  confirmLabel="Delete it"
+                  note={
+                    activeTaker && activeVideo?.creatorStatus !== "done"
+                      ? `${activeTaker} is working on this. Delete it for good?`
+                      : "Delete it for good?"
+                  }
+                >
+                  <Icon name="trash" /> Delete
+                </ConfirmSubmit>
+              </form>
+            </div>
+          </div>
+        ) : (
+          <div className="glass rounded-[1.8rem] p-8">
+            {params.error ? <p className="mb-3 text-coral">{params.error}</p> : null}
+            <p className="font-display text-2xl text-ink">Nothing here yet.</p>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

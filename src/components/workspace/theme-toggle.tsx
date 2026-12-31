@@ -26,7 +26,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <button type="button" onClick={toggle} className="rounded-full border border-white/15 px-3 py-1 text-xs">
+    <button type="button" onClick={toggle} className="rounded-full border border-white/15 px-3.5 py-2">
       {dark ? "Light mode" : "Dark mode"}
     </button>
   );

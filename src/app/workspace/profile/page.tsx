@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { ProfileForm } from "@/components/workspace/profile-form";
 import { ChangePasswordForm } from "@/components/workspace/change-password-form";
 
+export const metadata = { title: "Profile" };
+
 export default async function ProfilePage() {
   const user = await requireUser();
   const full = await prisma.user.findUnique({ where: { id: user.id } });

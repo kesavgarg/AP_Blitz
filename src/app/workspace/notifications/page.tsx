@@ -7,6 +7,8 @@ import { PushSettings } from "@/components/notifications/push-settings";
 import { PreferenceForm } from "@/components/notifications/preference-form";
 import { pushConfigured, vapidPublicKey } from "@/lib/push";
 
+export const metadata = { title: "Alerts" };
+
 export default async function NotificationsPage() {
   const user = await requireUser();
   const [notes, pref, subs] = await Promise.all([

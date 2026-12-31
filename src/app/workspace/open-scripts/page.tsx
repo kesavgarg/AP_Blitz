@@ -1,83 +1,153 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isFounder, requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { acceptPublishedScript } from "@/actions/content";
+import { groupBySubject, shortTitle, unitLabel } from "@/lib/script-order";
 import { LiveRefresh } from "@/components/workspace/live-refresh";
+import { ScriptBody } from "@/components/workspace/script-body";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { VelourButton } from "@/components/ui/velour-button";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function OpenScriptsPage() {
+export const metadata = { title: "Pick a script" };
+
+export default async function OpenScriptsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ subject?: string; taken?: string }>;
+}) {
   const user = await requireTeam();
   const taker = await isEducationalVideoTaker(user.id, user.role, user.teams);
   if (!taker && !isFounder(user)) notFound();
-  const scripts = await prisma.script.findMany({
-    where: {
-      status: "APPROVED",
-      OR: [
-        { contentItem: { video: { is: null } } },
-        { contentItem: { video: { is: { creatorId: null } } } },
-      ],
-    },
-    include: { contentItem: { include: { video: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
+  const { subject, taken } = await searchParams;
+  const [scripts, holding] = await Promise.all([
+    prisma.script.findMany({
+      where: {
+        status: "APPROVED",
+        OR: [
+          { contentItem: { video: { is: null } } },
+          { contentItem: { video: { is: { creatorId: null } } } },
+        ],
+      },
+      select: { id: true, title: true, body: true, apSubject: true, apUnit: true },
+    }),
+    prisma.video.count({ where: { creatorId: user.id, creatorStatus: { not: "done" }, contentItem: { script: { isNot: null } } } }),
+  ]);
 
-  // Group by AP subject so each topic is its own section.
-  const groups = new Map<string, typeof scripts>();
-  for (const script of scripts) {
-    const key = script.apSubject || "No subject";
-    groups.set(key, [...(groups.get(key) ?? []), script]);
-  }
-  const sections = Array.from(groups.entries()).sort(([a], [b]) => {
-    if (a === "No subject") return 1;
-    if (b === "No subject") return -1;
-    return a.localeCompare(b);
-  });
+  const groups = groupBySubject(scripts);
+  const current = groups.find((group) => group.subject === subject) ?? groups[0];
+  const [next, ...later] = current?.items ?? [];
 
   return (
-    <div className="max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       <LiveRefresh />
-      <h1 className="font-display text-4xl text-ink">Scripts</h1>
-      <p className="mt-2 text-sm text-ink/70">
-        These are published. Accept one and it leaves this page. It will show up under Accepted, with a week to finish it.
+      <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">
+        Pick the <span className="text-volt">first one</span> and accept it.
+      </h1>
+      <p className="mt-3 max-w-2xl text-lg text-ink/70">
+        Accept it before you record, so nobody else films the same video. When the video is done, delete it from{" "}
+        <Link href="/workspace/accepted" className="font-semibold text-ink underline decoration-volt decoration-2 underline-offset-4">
+          Accepted{holding ? ` (${holding})` : ""}
+        </Link>
+        .
       </p>
-      {scripts.length === 0 ? (
-        <p className="mt-6 text-sm text-ink/50">No scripts are waiting right now.</p>
+
+      {taken ? (
+        <p className="mt-5 rounded-2xl bg-coral/15 px-4 py-3 text-coral" role="status">
+          Someone accepted that one just before you. Take the next one below.
+        </p>
       ) : null}
-      <div className="mt-6 space-y-8">
-        {sections.map(([subject, items]) => (
-          <section key={subject}>
-            <h2 className="font-display text-2xl text-ink">
-              {subject.replace(/^AP /, "")}
-              <span className="ml-2 text-sm font-normal text-ink/40">{items.length}</span>
-            </h2>
-            <div className="mt-3 space-y-2">
-              {items.map((script) => (
-                <details key={script.id} className="group rounded-2xl bg-white p-4">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                    <span>
-                      <span className="font-display text-lg text-ink">{script.title}</span>
-                      {script.apUnit ? <span className="ml-2 text-sm text-ink/50">{script.apUnit}</span> : null}
-                    </span>
-                    <span className="text-xs text-ink/40 group-open:hidden">Open</span>
-                    <span className="hidden text-xs text-ink/40 group-open:inline">Close</span>
-                  </summary>
-                  <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-black/5 p-4 text-sm text-ink">{script.body}</pre>
-                  {taker ? (
-                    <form action={acceptPublishedScript} className="mt-4">
-                      <input type="hidden" name="id" value={script.id} />
-                      <button className="rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">Accept</button>
-                    </form>
-                  ) : (
-                    <p className="mt-4 text-sm text-ink/60">A video maker accepts this. It then leaves every other maker&apos;s list.</p>
-                  )}
-                </details>
-              ))}
+
+      {groups.length ? (
+        <nav aria-label="Subjects" className="mt-7 flex flex-wrap gap-2">
+          {groups.map((group) => {
+            const active = group === current;
+            return (
+              <Link
+                key={group.subject}
+                href={`/workspace/open-scripts?subject=${encodeURIComponent(group.subject)}`}
+                aria-current={active ? "page" : undefined}
+                scroll={false}
+                className={cn(
+                  "rounded-full px-4 py-2 text-sm font-semibold",
+                  active ? "bg-volt text-[#1a0d07]" : "bg-white text-ink/75",
+                )}
+              >
+                {group.subject.replace(/^AP /, "")}
+                <span className={active ? "ml-2 opacity-60" : "ml-2 text-ink/40"}>{group.items.length}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      ) : (
+        <p className="mt-8 rounded-3xl bg-white p-8 text-ink/70">
+          Every script is taken right now. New ones show up here as soon as they&apos;re published.
+        </p>
+      )}
+
+      {next ? (
+        <article className="glass mt-5 rounded-[2rem] p-6 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="min-w-0">
+              <p className="text-ink/60">Record this one next</p>
+              <h2 className="mt-1 font-display text-3xl leading-tight text-ink md:text-4xl">
+                <span className="text-volt">{unitLabel(next)}</span> {shortTitle(next)}
+              </h2>
             </div>
-          </section>
-        ))}
-      </div>
+            {taker ? (
+              <form action={acceptPublishedScript}>
+                <input type="hidden" name="id" value={next.id} />
+                <VelourButton width={196} height={62} pendingLabel="Accepting…">
+                  Accept this one
+                </VelourButton>
+              </form>
+            ) : (
+              <p className="max-w-xs text-sm text-ink/60">Video makers see an Accept button here.</p>
+            )}
+          </div>
+          <div className="mt-6 border-t border-black/10 pt-6">
+            <ScriptBody body={next.body} />
+          </div>
+        </article>
+      ) : null}
+
+      {later.length ? (
+        <section className="mt-9">
+          <h2 className="font-display text-2xl text-ink">Later in {current.subject.replace(/^AP /, "")}</h2>
+          <p className="mt-1 text-sm text-ink/60">These come after the one above. Leave them until it&apos;s taken.</p>
+          <div className="mt-3 divide-y divide-black/10 rounded-3xl bg-white px-5">
+            {later.map((script) => (
+              <details key={script.id} className="group py-1">
+                <summary className="flex cursor-pointer items-center gap-4 py-3">
+                  <span className="w-16 shrink-0 font-display text-lg font-bold text-ink/50">{unitLabel(script)}</span>
+                  <span className="min-w-0 flex-1 truncate text-ink">{shortTitle(script)}</span>
+                  <span className="shrink-0 text-sm text-ink/50 group-open:hidden">Read</span>
+                  <span className="hidden shrink-0 text-sm text-ink/50 group-open:inline">Close</span>
+                </summary>
+                <div className="pb-6 pt-3 md:pl-20">
+                  <ScriptBody body={script.body} />
+                  {taker ? (
+                    <form action={acceptPublishedScript} className="mt-5 flex flex-wrap items-center gap-3">
+                      <input type="hidden" name="id" value={script.id} />
+                      <SubmitButton
+                        pendingLabel="Accepting…"
+                        className="rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink"
+                      >
+                        Accept this out of order
+                      </SubmitButton>
+                      <span className="text-sm text-ink/60">{unitLabel(next)} should be recorded first.</span>
+                    </form>
+                  ) : null}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

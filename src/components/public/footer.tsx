@@ -11,13 +11,12 @@ export function PublicFooter({
   instagramUrl?: string;
 }) {
   return (
-    <footer className="border-t border-white/10 bg-black/40 backdrop-blur-md">
+    <footer className="relative mt-10 border-t border-white/10 bg-black/35 backdrop-blur-md">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-3">
         <div>
-          <BrandMark />
+          <BrandMark href="/?view=site" />
           <p className="mt-3 max-w-sm text-sm text-muted">
-            Student-run AP education. We make the videos, scripts, graphics, and
-            posts so studying for APs feels like it was built for us.
+            Student-run AP review. We write, film and edit every video ourselves.
           </p>
         </div>
         <div className="text-sm">
@@ -59,7 +58,7 @@ export function PublicFooter({
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-muted">
-        © {new Date().getFullYear()} AP Blitz. Built by students, for students.
+        © {new Date().getFullYear()} AP Blitz
       </div>
     </footer>
   );

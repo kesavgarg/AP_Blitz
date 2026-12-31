@@ -3,9 +3,12 @@
 import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitApplication, type ApplyState } from "@/actions/applications";
 import { APPLY_LANES, type ApplyLaneId } from "@/lib/roles";
+import { SUBJECTS } from "@/lib/subjects";
+import { Icon } from "@/components/ui/icon";
 
 const inputClass =
-  "mt-1.5 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3 text-paper outline-none ring-volt/0 transition focus:border-volt/40 focus:ring-4 focus:ring-volt/10";
+  "mt-2 w-full rounded-2xl border border-white/12 bg-black/40 px-4 py-3.5 text-base text-paper transition focus:border-volt/60";
+const sectionClass = "glass rounded-[2rem] p-6 md:p-8";
 
 function isNextRedirect(err: unknown) {
   return (
@@ -108,6 +111,8 @@ async function submitWithSmallPhoto(prev: ApplyState, formData: FormData): Promi
 type Errors = Record<string, string>;
 
 const FIELD_LABELS: Record<string, string> = {
+  lane: "Role",
+  videoLane: "Kind of videos",
   firstName: "First name",
   lastName: "Last name",
   gradeLevel: "Grade level",
@@ -116,9 +121,6 @@ const FIELD_LABELS: Record<string, string> = {
   email: "Personal email",
   phone: "Phone number",
   photo: "Photo of yourself",
-  apClasses: "AP classes",
-  lane: "Role",
-  videoLane: "Kind of videos",
   keepSiteOpen: "Keep the website open",
   canBeRemoved: "You can get kicked",
   weeklyDeadline: "Weekly deadline",
@@ -127,8 +129,10 @@ const FIELD_LABELS: Record<string, string> = {
 
 const FIELD_ORDER = Object.keys(FIELD_LABELS);
 
-/** Checks the whole form at once so every missing answer is flagged together. */
-/** One-video applicants only answer the short list: who they are, the role, experience, anything else. */
+/**
+ * Checks the whole form at once so every missing answer is flagged together.
+ * One-video applicants only answer the short list: who they are, the role, experience, anything else.
+ */
 function findProblems(data: FormData, choosesVideos: boolean, oneVideo: boolean): Errors {
   const text = (name: string) => String(data.get(name) ?? "").trim();
   const errors: Errors = {};
@@ -148,7 +152,6 @@ function findProblems(data: FormData, choosesVideos: boolean, oneVideo: boolean)
   if (!text("lane")) errors.lane = "Pick a role.";
   if (choosesVideos && !text("videoLane")) errors.videoLane = "Pick educational or promotional.";
   if (oneVideo) return errors;
-  if (text("apClasses").length < 2) errors.apClasses = "List your AP classes.";
   for (const name of ["keepSiteOpen", "canBeRemoved", "weeklyDeadline"]) {
     const answer = text(name);
     if (!answer) errors[name] = "Answer this one.";
@@ -184,6 +187,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
     APPLY_LANES.some((item) => item.id === defaultLane) ? (defaultLane as ApplyLaneId) : "one-video",
   );
   const [checked, setChecked] = useState(false);
+  const [preview, setPreview] = useState("");
   const chosen = APPLY_LANES.find((item) => item.id === lane);
   const oneVideo = lane === "one-video";
   const alertRef = useRef<HTMLDivElement>(null);
@@ -195,12 +199,21 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
     else alertRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, [state]);
 
+  // The photo preview is a local object URL; let the old one go when it changes.
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview);
+  }, [preview]);
+
   const missing = FIELD_ORDER.filter((name) => errors[name]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     // Sending it ourselves stops React from clearing the form when there's an error.
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const classes = [...data.getAll("apPick").map(String), String(data.get("apOther") ?? "").trim()].filter(Boolean);
+    data.delete("apPick");
+    data.delete("apOther");
+    data.set("apClasses", classes.join(", "));
     const problems = findProblems(data, Boolean(chosen?.choosesVideos), oneVideo);
     setChecked(true);
     setErrors(problems);
@@ -223,93 +236,38 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
   }
 
   return (
-    <form onSubmit={onSubmit} onChange={clearError} noValidate className="space-y-10">
-
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Personal</p>
-        <h2 className="mt-2 font-display text-2xl">Who are you?</h2>
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          <Field label="First name *" name="firstName" autoComplete="given-name" error={errors.firstName} />
-          <Field label="Last name *" name="lastName" autoComplete="family-name" error={errors.lastName} />
-          <label className="block text-sm" data-field="gradeLevel">
-            Grade level *
-            <select name="gradeLevel" required aria-invalid={Boolean(errors.gradeLevel)} className={inputCls(errors.gradeLevel)} defaultValue="">
-              <option value="" disabled>Select grade</option>
-              <option value="GRADE_9">9th Grade</option>
-              <option value="GRADE_10">10th Grade</option>
-              <option value="GRADE_11">11th Grade</option>
-              <option value="GRADE_12">12th Grade</option>
-            </select>
-            <ErrorText message={errors.gradeLevel} />
-          </label>
-          <Field label="High school *" name="highSchool" error={errors.highSchool} />
-          {oneVideo ? null : <Field label="City / County *" name="cityCounty" error={errors.cityCounty} />}
-          <Field label="Personal email *" name="email" type="email" autoComplete="email" error={errors.email} />
-          <Field label="Phone number *" name="phone" type="tel" autoComplete="tel" error={errors.phone} />
-          <p className="-mt-2 text-xs text-muted md:col-span-2">
-            Use an inbox you actually check. Accept and decline emails go here.
-          </p>
-          <label className="block text-sm md:col-span-2" data-field="photo">
-            Photo of yourself *
-            <p className="mt-1 text-xs text-muted">Required. Kesav sees this with your application.</p>
-            <input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic" required aria-invalid={Boolean(errors.photo)} className={`${inputCls(errors.photo)} file:mr-3 file:rounded-full file:border-0 file:bg-volt file:px-3 file:py-1 file:text-sm file:font-semibold file:text-ink`} />
-            <ErrorText message={errors.photo} />
-          </label>
-        </div>
-      </section>
-
-      {oneVideo ? null : (
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan">Academic</p>
-        <h2 className="mt-2 font-display text-2xl">What APs are you in?</h2>
-        <label className="mt-6 block text-sm" data-field="apClasses">
-          What are your major AP classes at school? *
-          <p className="mt-1 text-xs text-muted">We recommend listing all of your AP classes.</p>
-          <textarea name="apClasses" required rows={5} aria-invalid={Boolean(errors.apClasses)} className={inputCls(errors.apClasses)} />
-          <ErrorText message={errors.apClasses} />
-        </label>
-      </section>
-      )}
-
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-violet">Role</p>
-        <h2 className="mt-2 font-display text-2xl">What are you signing up to do?</h2>
+    <form action={action} onSubmit={onSubmit} onChange={clearError} noValidate className="space-y-5">
+      <section className={sectionClass}>
+        <h2 className="font-display text-3xl">What do you want to do?</h2>
         <div className="mt-6 grid gap-3" data-field="lane">
           {APPLY_LANES.map((item) => (
-            <label key={item.id} className={`rounded-2xl border p-4 ${lane === item.id ? "border-volt bg-volt/10" : "border-white/10"}`}>
-              <span className="flex items-start gap-3">
-                <input
-                  type="radio"
-                  name="lane"
-                  value={item.id}
-                  checked={lane === item.id}
-                  onChange={() => setLane(item.id)}
-                  required
-                />
-                <span>
-                  <span className="block font-semibold">{item.name}</span>
-                  <span className="mt-1 block text-sm text-paper/70">{item.description}</span>
-                </span>
+            <label
+              key={item.id}
+              className="flex cursor-pointer items-center gap-4 rounded-3xl border border-white/12 bg-black/25 p-5 transition has-checked:border-volt has-checked:bg-volt/15 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-volt"
+            >
+              <input
+                type="radio"
+                name="lane"
+                value={item.id}
+                checked={lane === item.id}
+                onChange={() => setLane(item.id)}
+                required
+                className="h-5 w-5 shrink-0 accent-[#ff8f4a]"
+              />
+              <span>
+                <span className="block font-display text-xl font-bold">{item.name}</span>
+                <span className="mt-0.5 block text-paper/70">{item.description}</span>
               </span>
             </label>
           ))}
           <ErrorText message={errors.lane} />
         </div>
         {chosen?.choosesVideos ? (
-          <fieldset
-            data-field="videoLane"
-            className={`mt-5 rounded-2xl border p-4 ${errors.videoLane ? "border-coral/70 bg-coral/5" : "border-white/10"}`}
-          >
-            <legend className="text-sm font-semibold">What kind of videos? *</legend>
-            <div className="mt-3 grid gap-2">
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="videoLane" value="EDUCATIONAL" required />
-                Educational videos and promotional videos
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="videoLane" value="PROMOTIONAL" />
-                Only promotional videos
-              </label>
+          <fieldset data-field="videoLane" className="mt-7">
+            <legend className="font-semibold">What kind of videos?</legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Pill type="radio" name="videoLane" value="EDUCATIONAL">Educational and promotional</Pill>
+              <Pill type="radio" name="videoLane" value="PROMOTIONAL">Only promotional</Pill>
             </div>
             <ErrorText message={errors.videoLane} />
           </fieldset>
@@ -318,51 +276,127 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
         )}
       </section>
 
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-coral">Experience</p>
-        <h2 className="mt-2 font-display text-2xl">Have you done this before?</h2>
-        <p className="mt-2 text-sm text-muted">
-          Prior experience helps, but it is not required. If you&apos;re new, tell us why you want to learn it here.
-        </p>
-        <textarea name="experience" rows={5} className={`${inputClass} mt-4`} />
+      <section className={sectionClass}>
+        <h2 className="font-display text-3xl">Who are you?</h2>
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          <Field label="First name" name="firstName" autoComplete="given-name" error={errors.firstName} />
+          <Field label="Last name" name="lastName" autoComplete="family-name" error={errors.lastName} />
+          <Field label="Email you check" name="email" type="email" autoComplete="email" error={errors.email} />
+          <Field label="Phone number" name="phone" type="tel" autoComplete="tel" error={errors.phone} />
+          <Field label="High school" name="highSchool" error={errors.highSchool} />
+          {oneVideo ? null : <Field label="City or county" name="cityCounty" error={errors.cityCounty} />}
+          <fieldset data-field="gradeLevel" className="md:col-span-2">
+            <legend className="text-sm font-medium">Grade</legend>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[9, 10, 11, 12].map((grade) => (
+                <Pill key={grade} type="radio" name="gradeLevel" value={`GRADE_${grade}`}>{`${grade}th`}</Pill>
+              ))}
+            </div>
+            <ErrorText message={errors.gradeLevel} />
+          </fieldset>
+          <div className="md:col-span-2" data-field="photo">
+            <label
+              className={`flex cursor-pointer items-center gap-5 rounded-3xl border border-dashed p-4 transition hover:border-volt/70 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-volt ${errors.photo ? "border-coral/70 bg-coral/5" : "border-white/25 bg-black/25"}`}
+            >
+              <span className="grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white/8 text-paper/60">
+                {preview ? (
+                  // A photo straight from the visitor's device, shown before it is sent.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={preview} alt="Your photo" className="h-full w-full object-cover" onError={() => setPreview("")} />
+                ) : (
+                  <Icon name="camera" className="h-8 w-8" />
+                )}
+              </span>
+              <span>
+                <span className="block font-semibold">{preview ? "Change the photo" : "Add a photo of yourself"}</span>
+                <span className="mt-0.5 block text-sm text-paper/65">Any size works. Only Kesav&apos;s team sees it.</span>
+              </span>
+              <input
+                name="photo"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic"
+                required
+                aria-invalid={Boolean(errors.photo)}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  setPreview(file ? URL.createObjectURL(file) : "");
+                }}
+                className="sr-only"
+              />
+            </label>
+            <ErrorText message={errors.photo} />
+          </div>
+        </div>
       </section>
 
       {oneVideo ? null : (
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Before you apply</p>
-        <h2 className="mt-2 font-display text-2xl">Read this.</h2>
-        <div className="mt-6 space-y-5">
-          <YesNo
-            name="keepSiteOpen"
-            question="You need to keep the AP Blitz website open. That is how you get notifications. Do you understand?"
-            error={errors.keepSiteOpen}
-          />
-          <YesNo
-            name="canBeRemoved"
-            question="You can get kicked if you disappear, miss the work, or stop showing up. Do you understand?"
-            error={errors.canBeRemoved}
-          />
-          <YesNo
-            name="weeklyDeadline"
-            question="You will be given a deadline to make a video, and you need to make at least one thing every week. Do you understand?"
-            error={errors.weeklyDeadline}
-          />
-        </div>
-        <label className="mt-8 block text-sm" data-field="deadlineScenario">
-          Imagine that you realize you will not be able to meet a deadline for an assignment. What should you do? *
-          <p className="mt-1 text-xs text-muted">
-            Hint: disappearing is the wrong answer. Talk to a team lead or admin as soon as you know.
-          </p>
-          <textarea name="deadlineScenario" required rows={5} aria-invalid={Boolean(errors.deadlineScenario)} className={inputCls(errors.deadlineScenario)} />
-          <ErrorText message={errors.deadlineScenario} />
-        </label>
-      </section>
+        <section className={sectionClass}>
+          <h2 className="font-display text-3xl">
+            Which APs are you taking? <span className="text-xl font-medium text-paper/55">Optional</span>
+          </h2>
+          <p className="mt-2 text-paper/70">Tap any that fit, or skip this.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            {SUBJECTS.map((subject) => (
+              <Pill key={subject.slug} type="checkbox" name="apPick" value={subject.name}>
+                {subject.name.replace(/^AP /, "")}
+              </Pill>
+            ))}
+          </div>
+          <label className="mt-5 block text-sm font-medium">
+            Any others?
+            <input name="apOther" className={inputClass} />
+          </label>
+        </section>
       )}
 
-      <section className="rounded-3xl border border-white/10 bg-black/45 p-6 backdrop-blur-md">
-        <h2 className="font-display text-2xl">Anything else?</h2>
-        <textarea name="additionalInfo" rows={4} className={`${inputClass} mt-4`} />
-        <p className="mt-4 text-sm text-muted">Questions? Email kesavgarg@gmail.com or text +1 (404) 213-9019.</p>
+      <section className={sectionClass}>
+        <h2 className="font-display text-3xl">
+          Done this before? <span className="text-xl font-medium text-paper/55">Optional</span>
+        </h2>
+        <p className="mt-2 text-paper/70">It helps, but you don&apos;t need experience. If you&apos;re new, say why you want to learn it here.</p>
+        <textarea name="experience" aria-label="Your experience" rows={4} className={`${inputClass} !mt-5`} />
+      </section>
+
+      {oneVideo ? null : (
+        <section className={sectionClass}>
+          <h2 className="font-display text-3xl">What we need from you</h2>
+          <div className="mt-4 divide-y divide-white/10">
+            <YesNo
+              name="keepSiteOpen"
+              question="Keep the AP Blitz site open. That's how you get notifications."
+              error={errors.keepSiteOpen}
+            />
+            <YesNo
+              name="canBeRemoved"
+              question="You can get kicked if you disappear, miss the work, or stop showing up."
+              error={errors.canBeRemoved}
+            />
+            <YesNo
+              name="weeklyDeadline"
+              question="Make at least one thing every week, by the deadline you're given."
+              error={errors.weeklyDeadline}
+            />
+          </div>
+          <label className="mt-6 block font-medium" data-field="deadlineScenario">
+            You realize you won&apos;t make a deadline. What do you do?
+            <textarea
+              name="deadlineScenario"
+              required
+              rows={4}
+              aria-invalid={Boolean(errors.deadlineScenario)}
+              className={inputCls(errors.deadlineScenario)}
+            />
+            <span className="mt-2 block text-sm font-normal text-paper/60">Hint: disappearing is the wrong answer.</span>
+            <ErrorText message={errors.deadlineScenario} />
+          </label>
+        </section>
+      )}
+
+      <section className={sectionClass}>
+        <h2 className="font-display text-3xl">
+          Anything else? <span className="text-xl font-medium text-paper/55">Optional</span>
+        </h2>
+        <textarea name="additionalInfo" aria-label="Anything else" rows={3} className={`${inputClass} !mt-5`} />
       </section>
 
       {missing.length > 0 ? (
@@ -393,7 +427,7 @@ export function ApplyForm({ defaultLane }: { defaultLane?: ApplyLaneId }) {
       <button
         type="submit"
         disabled={pending}
-        className="w-full rounded-full bg-volt py-4 font-semibold text-ink disabled:opacity-60 md:w-auto md:px-10"
+        className="velour w-full !py-5 !text-lg md:w-auto md:!px-12"
       >
         {pending ? "Sending…" : "Submit application"}
       </button>
@@ -406,7 +440,7 @@ function inputCls(error?: string) {
 }
 
 function ErrorText({ message }: { message?: string }) {
-  return message ? <p className="mt-1.5 text-xs font-medium text-coral">{message}</p> : null;
+  return message ? <p className="mt-2 text-sm font-medium text-coral">{message}</p> : null;
 }
 
 function Field({
@@ -423,7 +457,7 @@ function Field({
   error?: string;
 }) {
   return (
-    <label className="block text-sm" data-field={name}>
+    <label className="block text-sm font-medium" data-field={name}>
       {label}
       <input name={name} type={type} autoComplete={autoComplete} required aria-invalid={Boolean(error)} className={inputCls(error)} />
       <ErrorText message={error} />
@@ -431,22 +465,36 @@ function Field({
   );
 }
 
+function Pill({
+  type,
+  name,
+  value,
+  children,
+}: {
+  type: "radio" | "checkbox";
+  name: string;
+  value: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="cursor-pointer rounded-full border border-white/15 bg-black/25 px-4 py-2.5 text-sm font-medium transition has-checked:border-volt has-checked:bg-volt has-checked:text-[#1a0d07] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-volt">
+      <input type={type} name={name} value={value} className="sr-only" />
+      {children}
+    </label>
+  );
+}
+
 function YesNo({ name, question, error }: { name: string; question: string; error?: string }) {
   return (
-    <fieldset
-      data-field={name}
-      className={`rounded-2xl border p-4 ${error ? "border-coral/70 bg-coral/5" : "border-white/10 bg-ink/40"}`}
-    >
-      <legend className="text-sm">{question} *</legend>
-      <div className="mt-3 flex gap-6 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="radio" name={name} value="YES" required /> Yes
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" name={name} value="NO" /> No
-        </label>
+    <fieldset data-field={name} className="py-5">
+      <legend className="float-left mb-3 w-full text-paper/90 md:mb-0 md:w-[calc(100%-13rem)]">{question}</legend>
+      <div className="flex gap-2 md:justify-end">
+        <Pill type="radio" name={name} value="YES">I understand</Pill>
+        <Pill type="radio" name={name} value="NO">No</Pill>
       </div>
-      <ErrorText message={error} />
+      <div className="clear-both">
+        <ErrorText message={error} />
+      </div>
     </fieldset>
   );
 }

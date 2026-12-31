@@ -26,6 +26,8 @@ const COLORS: Record<string, string> = {
   APPLICATION: "bg-emerald-100",
 };
 
+export const metadata = { title: "Calendar" };
+
 export default async function CalendarPage({
   searchParams,
 }: {

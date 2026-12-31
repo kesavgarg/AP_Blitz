@@ -7,6 +7,8 @@ import { isOneTimeMember } from "@/lib/one-time";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Commitment" };
+
 export default async function CommitmentPage() {
   const user = await requireTeam();
   const oneTime = await isOneTimeMember(user.id, user.role);

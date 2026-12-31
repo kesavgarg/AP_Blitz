@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { requireFounder } from "@/lib/auth";
 import { formatDateTime } from "@/lib/utils";
 
+export const metadata = { title: "Activity" };
+
 export default async function ActivityPage({
   searchParams,
 }: {

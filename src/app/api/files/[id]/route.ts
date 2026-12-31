@@ -3,6 +3,7 @@ import { createReadStream } from "fs";
 import { stat } from "fs/promises";
 import { Readable } from "stream";
 import { prisma } from "@/lib/prisma";
+import { getTeamLinks } from "@/lib/team-links";
 import { getSessionUser, isFounder, onTeam } from "@/lib/auth";
 
 function byteRange(size: number, header: string | null) {
@@ -24,7 +25,7 @@ function byteRange(size: number, header: string | null) {
 function fileHeaders(mimeType: string, filename: string, size: number, part: { start: number; end: number } | null) {
   const headers = new Headers();
   headers.set("Content-Type", mimeType);
-  headers.set("Content-Disposition", `${mimeType.startsWith("image/") || mimeType.startsWith("video/") ? "inline" : "attachment"}; filename="${filename}"`);
+  headers.set("Content-Disposition", `${mimeType.startsWith("image/") || mimeType.startsWith("video/") || mimeType === "application/pdf" ? "inline" : "attachment"}; filename="${filename}"`);
   headers.set("X-Content-Type-Options", "nosniff");
   headers.set("Cache-Control", "private, max-age=3600");
   headers.set("Accept-Ranges", "bytes");
@@ -67,7 +68,8 @@ export async function GET(
         where: { id: "org", OR: [{ howToRecordFileId: id }, { promoGuideFileId: id }] },
         select: { id: true },
       });
-  if (!allowed && !avatarOwner && !guide) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const guidePdf = !allowed && !avatarOwner && !guide && (await getTeamLinks()).guidePdf === id;
+  if (!allowed && !avatarOwner && !guide && !guidePdf) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const filename = file.filename.replace(/[\r\n"]/g, "").slice(0, 180) || "file";
   const range = req.headers.get("range");

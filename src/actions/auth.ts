@@ -15,6 +15,7 @@ import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/activity";
 import { safeNextPath } from "@/lib/safe-path";
 import { sendNewDeviceAlert } from "@/lib/email";
+import { needsWelcome } from "@/lib/onboarding";
 import { isOneTimeMember, oneTimePathAllowed } from "@/lib/one-time";
 
 export type ActionState = { error?: string; success?: string } | undefined;
@@ -54,7 +55,7 @@ export async function loginAction(
           metadata: { email, ip, userAgent },
         },
       });
-      return { error: "No account found." };
+      return { error: "No account uses that email. Check the spelling, or text Kesav." };
     }
     const passwordOk = Boolean(user.passwordHash) && (await verifyPassword(parsed.data.password, user.passwordHash || ""));
     if (!user.passwordHash || !passwordOk) {
@@ -65,7 +66,7 @@ export async function loginAction(
           metadata: { email, ip, userAgent },
         },
       });
-      return { error: "Those credentials don't match an active AP Blitz account." };
+      return { error: "That password isn't right. Try again, or tap Forgot password." };
     }
 
     if (user.role === "FOUNDER" || user.role === "TEAM_ADMIN") {
@@ -112,6 +113,7 @@ export async function loginAction(
     if (oneTime && dest.startsWith("/workspace") && !oneTimePathAllowed(dest)) {
       dest = "/workspace/about";
     }
+    if (user.role !== "BLITZER" && (await needsWelcome({ id: user.id, role: user.role }))) dest = "/welcome";
     redirect(dest);
   } catch (err) {
     if (
@@ -151,7 +153,7 @@ export async function setupAccountAction(
     include: { user: true },
   });
   if (!invite || invite.usedAt || invite.expiresAt < new Date()) {
-    return { error: "This setup link is invalid or expired." };
+    return { error: "This setup link was already used or has expired. Log in, or use Forgot password to get a new link." };
   }
 
   const passwordHash = await hashPassword(parsed.data.password);
@@ -171,5 +173,5 @@ export async function setupAccountAction(
     userId: invite.userId,
     action: `${invite.user.firstName} ${invite.user.lastName} set up their account`,
   });
-  redirect((await isOneTimeMember(invite.userId, invite.user.role)) ? "/workspace/about" : "/workspace");
+  redirect(invite.user.role === "BLITZER" ? "/student/dashboard" : "/welcome");
 }

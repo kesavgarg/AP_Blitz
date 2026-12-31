@@ -4,6 +4,8 @@ import { isFounder, onTeam, requireUser } from "@/lib/auth";
 import { createDesignRequest, submitDesign } from "@/actions/content";
 import { formatDate } from "@/lib/utils";
 
+export const metadata = { title: "Design requests" };
+
 export default async function DesignWorkspace() {
   const user = await requireUser();
   if (!onTeam(user, "GRAPHIC_DESIGN") && !isFounder(user) && user.role !== "TEAM_ADMIN") notFound();
