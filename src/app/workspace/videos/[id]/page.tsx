@@ -16,6 +16,8 @@ import { WatchPlayer } from "@/components/public/watch-player";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "[id]" };
+
 export default async function EditVideoPage({
   params,
   searchParams,

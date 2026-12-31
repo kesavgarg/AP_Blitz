@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { isFounder, leadsTeam, onTeam, requireUser } from "@/lib/auth";
 import { claimEdit, reviewEdit, submitEdit } from "@/actions/content";
 
+export const metadata = { title: "Editing" };
+
 export default async function EditWorkspace() {
   const user = await requireUser();
   if (!onTeam(user, "VIDEO_EDITOR") && !isFounder(user)) notFound();

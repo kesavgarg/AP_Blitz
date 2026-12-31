@@ -11,20 +11,20 @@ export function RegisterForm({ instagramUrl }: { instagramUrl?: string }) {
       {state?.error ? <p className="rounded-2xl bg-coral/15 px-4 py-3 text-sm text-coral">{state.error}</p> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm">First name
-          <input name="firstName" required className="mt-1 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+          <input name="firstName" required className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
         </label>
         <label className="text-sm">Last name
-          <input name="lastName" required className="mt-1 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+          <input name="lastName" required className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
         </label>
       </div>
       <label className="block text-sm">Email
-        <input name="email" type="email" required autoComplete="email" className="mt-1 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+        <input name="email" type="email" required autoComplete="email" className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
       </label>
       <label className="block text-sm">Password
-        <input name="password" type="password" required autoComplete="new-password" className="mt-1 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+        <input name="password" type="password" required autoComplete="new-password" className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
       </label>
       <label className="block text-sm">Confirm password
-        <input name="confirm" type="password" required className="mt-1 w-full rounded-2xl border border-white/10 bg-ink px-4 py-3" />
+        <input name="confirm" type="password" required className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
       </label>
       <fieldset className="rounded-2xl border border-volt/40 bg-volt/10 p-4">
         <legend className="px-1 text-xs font-bold uppercase tracking-[0.16em] text-volt">Follow AP Blitz on Instagram</legend>
@@ -50,7 +50,7 @@ export function RegisterForm({ instagramUrl }: { instagramUrl?: string }) {
           </label>
         </div>
       </fieldset>
-      <button disabled={pending} className="w-full rounded-full bg-volt py-3 font-semibold text-ink">
+      <button disabled={pending} className="velour w-full !py-4 !text-base">
         {pending ? "Creating your account…" : "Create Blitzer account"}
       </button>
     </form>

@@ -168,9 +168,10 @@ export async function sendAcceptance(
     wrap(
       "Congratulations — you're accepted",
       `<p>Hey ${escapeHtml(name)},</p>
-       <p>You got in. Welcome to AP Blitz as a <strong>${escapeHtml(role)}</strong>.</p>
+       <p>You got in. Welcome to AP Blitz.</p>
+       <p>What you'll do: <strong>${escapeHtml(role)}</strong></p>
        ${note}
-       <p>Tap the button below to open AP Blitz and choose your password. Then log in. If Gmail preview does not load the site, copy the link under the button into Safari or Chrome.</p>
+       <p>Tap the button to choose your password. It logs you in right after.</p>
        ${ctaButton(urls.setupUrl, "Open AP Blitz")}
        <p>Or sign in at <a href="${escapeHtml(urls.loginUrl)}" target="_blank" rel="noopener noreferrer" style="color:#ff914d;">${escapeHtml(urls.loginUrl)}</a> with:</p>
        <p><strong>Email:</strong> ${escapeHtml(to)}<br/>

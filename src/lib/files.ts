@@ -137,14 +137,17 @@ export async function saveUpload(file: File, uploadedById: string, extra?: {
   let bytes: Uint8Array<ArrayBuffer> | undefined;
   if (!blobUrl) {
     if (process.env.VERCEL) {
-      // Vercel disk does not keep files. Photos stay on the row until blob storage is configured.
-      if (!IMAGE_TYPES.has(mime)) {
+      // Vercel disk does not keep files. Photos and PDFs stay on the row until blob storage is configured.
+      if (DOC_TYPES.has(mime)) {
+        bytes = new Uint8Array(await file.arrayBuffer());
+      } else if (IMAGE_TYPES.has(mime)) {
+        bytes = await shrinkPhoto(file);
+        storedMime = "image/jpeg";
+        storedSize = bytes.byteLength;
+        storedName = `${crypto.randomUUID()}.jpg`;
+      } else {
         throw new Error("That file needs storage that is not set up yet. Use a photo.");
       }
-      bytes = await shrinkPhoto(file);
-      storedMime = "image/jpeg";
-      storedSize = bytes.byteLength;
-      storedName = `${crypto.randomUUID()}.jpg`;
       dest = "db";
     } else {
       const dir = uploadRoot();

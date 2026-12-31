@@ -1,20 +1,27 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth";
+import { isFounder, requireAdmin } from "@/lib/auth";
 import { GRADE_LABELS, getRoleByKey, ROLES } from "@/lib/roles";
 import { formatDateTime } from "@/lib/utils";
 import { acceptApplication, placeOneTimeMember, rejectApplication, updateApplicationStatus } from "@/actions/admin";
+import { RolePicker } from "@/components/admin/role-picker";
 import { SubmitButton } from "@/components/ui/submit-button";
+
+export const metadata = { title: "Application" };
 
 export default async function ApplicationDetail({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
+  const founder = isFounder(await requireAdmin());
   const { id } = await params;
   const app = await prisma.application.findUnique({ where: { id } });
   if (!app) notFound();
+  const placed = app.acceptedUserId
+    ? await prisma.teamMembership.findMany({ where: { userId: app.acceptedUserId }, select: { team: { select: { key: true } } } })
+    : [];
+  const placedAs = placed.map((row) => getRoleByKey(row.team.key)?.name ?? row.team.key).join(" and ");
   const nos = [
     app.expectContribute,
     app.expectRespond,
@@ -112,7 +119,10 @@ export default async function ApplicationDetail({
           </select>
           <button className="mt-3 rounded-full border border-white/20 px-4 py-2 text-sm">Update</button>
         </form>
-        {app.status !== "ACCEPTED" && app.commitment === "ONE_TIME" ? (
+        {!founder && app.status !== "ACCEPTED" ? (
+          <p className="rounded-3xl border border-white/10 bg-navy p-5 text-sm text-paper/70">Only Kesav can accept people and give them roles.</p>
+        ) : null}
+        {founder && app.status !== "ACCEPTED" && app.commitment === "ONE_TIME" ? (
           <form action={acceptApplication} className="rounded-3xl border border-volt/30 bg-navy p-5">
             <h2 className="font-display text-xl">Accept them to film this video?</h2>
             <p className="mt-1 text-sm text-paper/60">
@@ -120,12 +130,28 @@ export default async function ApplicationDetail({
             </p>
             <input type="hidden" name="id" value={app.id} />
             <input type="hidden" name="role" value="VIDEO_CREATOR" />
-            <SubmitButton pendingLabel="Letting them in…" className="mt-4 rounded-full bg-volt px-4 py-2 font-semibold text-ink">
+            <SubmitButton pendingLabel="Letting them in…" className="velour mt-5 !px-6 !py-3.5">
               Accept them to film
             </SubmitButton>
           </form>
         ) : null}
-        {app.status !== "ACCEPTED" && app.commitment !== "ONE_TIME" ? (
+        {founder && app.status !== "ACCEPTED" && app.commitment === "ONE_TIME" ? (
+          <details className="rounded-3xl border border-white/10 bg-navy p-5">
+            <summary className="cursor-pointer font-display text-xl">Put them on the team instead</summary>
+            <form action={acceptApplication} className="mt-3">
+              <p className="text-sm text-paper/60">They skip the one-video steps and get the full workspace.</p>
+              <input type="hidden" name="id" value={app.id} />
+              <input type="hidden" name="joinTeam" value="true" />
+              <div className="mt-3">
+                <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={["VIDEO_CREATOR"]} />
+              </div>
+              <SubmitButton pendingLabel="Letting them in…" className="velour mt-4">
+                Accept with these roles
+              </SubmitButton>
+            </form>
+          </details>
+        ) : null}
+        {founder && app.status !== "ACCEPTED" && app.commitment !== "ONE_TIME" ? (
           <form action={acceptApplication} className="rounded-3xl border border-volt/30 bg-navy p-5">
             <h2 className="font-display text-xl">Accept</h2>
             <p className="mt-1 text-sm text-paper/60">
@@ -134,51 +160,33 @@ export default async function ApplicationDetail({
               link and temporary password.
             </p>
             <input type="hidden" name="id" value={app.id} />
-            <p className="mt-3 text-sm text-paper/70">Put them on every role they should actually do:</p>
-            <div className="mt-2 grid gap-2">
-              {ROLES.map((r) => (
-                <label key={r.key} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    name="roles"
-                    value={r.key}
-                    defaultChecked={r.key === app.firstChoice}
-                  />
-                  {r.name}
-                </label>
-              ))}
+            <p className="mt-3 text-sm text-paper/70">Pick one role or several.</p>
+            <div className="mt-3">
+              <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={[app.firstChoice]} />
             </div>
-            <label className="mt-3 flex items-center gap-2 text-sm">
-              <input type="checkbox" name="makeLeader" /> Make team lead
-            </label>
-            <SubmitButton pendingLabel="Letting them in…" className="mt-4 rounded-full bg-volt px-4 py-2 font-semibold text-ink">
+            <SubmitButton pendingLabel="Letting them in…" className="velour mt-5 !px-6 !py-3.5">
               Accept and email them
             </SubmitButton>
           </form>
         ) : null}
-        {app.status === "ACCEPTED" && app.commitment === "ONE_TIME" && app.joinRequestedAt ? (
+        {founder && app.status === "ACCEPTED" && app.commitment === "ONE_TIME" && app.joinRequestedAt ? (
           <form action={placeOneTimeMember} className="rounded-3xl border border-volt/30 bg-navy p-5">
             <h2 className="font-display text-xl">They want to join</h2>
             <p className="mt-1 text-sm text-paper/60">
               {app.firstName} asked to join the team. Pick the team. When they refresh, that workspace is what they see.
             </p>
             <input type="hidden" name="id" value={app.id} />
-            <div className="mt-3 grid gap-2">
-              {ROLES.map((r) => (
-                <label key={r.key} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" name="roles" value={r.key} defaultChecked={r.key === "VIDEO_CREATOR"} />
-                  {r.name}
-                </label>
-              ))}
+            <div className="mt-3">
+              <RolePicker roles={ROLES.map(({ key, name }) => ({ key, name }))} checked={["VIDEO_CREATOR"]} />
             </div>
-            <button className="mt-4 rounded-full bg-volt px-4 py-2 font-semibold text-ink">
+            <button className="velour mt-5 !px-6 !py-3.5">
               Put them on this team
             </button>
           </form>
         ) : null}
         {app.status === "ACCEPTED" ? (
           <p className="rounded-3xl border border-white/10 p-5 text-sm">
-            Accepted{app.assignedRole ? ` as ${getRoleByKey(app.assignedRole)?.name ?? app.assignedRole}` : ""}. They
+            Accepted{placedAs ? ` as ${placedAs}` : ""}. They
             can open the setup link in their email, or log in with the temporary password sent to {app.email}.
           </p>
         ) : null}

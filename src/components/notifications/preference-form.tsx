@@ -5,7 +5,6 @@ const FIELDS = [
   ["subjectVideos", "New videos for my AP classes"],
   ["announcements", "Announcements"],
   ["requestUpdates", "Updates on video requests"],
-  ["teamMessages", "Team messages"],
   ["deadlines", "Deadlines"],
   ["meetings", "Meeting reminders"],
 ] as const;

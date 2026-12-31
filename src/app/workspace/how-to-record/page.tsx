@@ -3,27 +3,46 @@ import { prisma } from "@/lib/prisma";
 import { isFounder, requireTeam } from "@/lib/auth";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { getOrgSettings } from "@/lib/settings";
-import { GuidePlayer } from "@/components/workspace/guide-player";
+import { getTeamLinks } from "@/lib/team-links";
+import { dismissGuide } from "@/actions/guides";
+import { GuideVideo } from "@/components/workspace/guide-video";
+import { Playbook } from "@/components/workspace/playbook";
+import { SubmitButton } from "@/components/ui/submit-button";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "How to record" };
 
 export default async function HowToRecordPage() {
   const user = await requireTeam();
   const taker = await isEducationalVideoTaker(user.id, user.role, user.teams);
   if (!taker && !isFounder(user)) notFound();
-  const [settings, profile] = await Promise.all([
+  const [settings, links, profile] = await Promise.all([
     getOrgSettings(),
+    getTeamLinks(),
     prisma.user.findUnique({ where: { id: user.id }, select: { educationalGuideSeenAt: true } }),
   ]);
 
   return (
-    <GuidePlayer
-      fileId={settings.howToRecordFileId}
-      title="How to record"
-      body="This is only for educational videos. Kesav walks through how to record. It stays on this tab and is not posted to Instagram."
-      waiting="The how-to video is not up yet. It will play here after Kesav uploads it from his computer."
-      firstVisit={taker && !profile?.educationalGuideSeenAt}
-      which="educational"
-    />
+    <div className="mx-auto max-w-4xl text-ink">
+      <h1 className="font-display text-4xl leading-[1.02] md:text-6xl">How to record</h1>
+      <p className="mt-3 mb-7 max-w-xl text-lg text-ink/70">
+        {settings.howToRecordFileId
+          ? "Watch the walkthrough, then keep these five in mind."
+          : "Five things that make an AP Blitz video work."}
+      </p>
+      {settings.howToRecordFileId ? (
+        <div className="mb-8">
+          <GuideVideo fileId={settings.howToRecordFileId} />
+        </div>
+      ) : null}
+      <Playbook docUrl={links.recordingDoc} hasPdf={Boolean(links.guidePdf)} />
+      {taker && !profile?.educationalGuideSeenAt ? (
+        <form action={dismissGuide} className="mt-7">
+          <input type="hidden" name="which" value="educational" />
+          <SubmitButton className="velour !px-6 !py-3.5">Got it, take me back</SubmitButton>
+        </form>
+      ) : null}
+    </div>
   );
 }

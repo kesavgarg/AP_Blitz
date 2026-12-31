@@ -4,6 +4,8 @@ import { isFounder, onTeam, requireUser } from "@/lib/auth";
 import { acceptVideoAssignment, submitRawVideo } from "@/actions/content";
 import { formatDate } from "@/lib/utils";
 
+export const metadata = { title: "My videos" };
+
 export default async function VideoWorkspace() {
   const user = await requireUser();
   if (!onTeam(user, "VIDEO_CREATOR") && !isFounder(user)) notFound();

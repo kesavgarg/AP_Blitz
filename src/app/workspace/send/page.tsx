@@ -6,6 +6,8 @@ import { getOrgSettings } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Send" };
+
 export default async function SendVideoPage() {
   const user = await requireTeam();
   if (!(await isOneTimeMember(user.id, user.role)) && !isAdmin(user)) redirect("/workspace");

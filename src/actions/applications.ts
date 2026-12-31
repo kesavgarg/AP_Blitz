@@ -40,7 +40,10 @@ export async function submitApplication(
     cityCounty: formData.get("cityCounty") ?? (oneVideo ? "" : null),
     email: formData.get("email"),
     phone: formData.get("phone"),
-    apClasses: formData.get("apClasses") ?? (oneVideo ? "" : null),
+    // Optional. The form joins the tapped classes itself; this covers a submit from before the page finished loading.
+    apClasses:
+      formData.get("apClasses") ??
+      [...formData.getAll("apPick"), formData.get("apOther")].map((v) => String(v ?? "").trim()).filter(Boolean).join(", "),
     lane: formData.get("lane"),
     videoLane: formData.get("videoLane") || "",
     experience: formData.get("experience") || "",

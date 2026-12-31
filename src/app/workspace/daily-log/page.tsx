@@ -3,6 +3,8 @@ import { requireUser } from "@/lib/auth";
 import { submitDailyLog } from "@/actions/logs";
 import { formatDate } from "@/lib/utils";
 
+export const metadata = { title: "Daily log" };
+
 export default async function DailyLogPage() {
   const user = await requireUser();
   const logs = await prisma.dailyLog.findMany({

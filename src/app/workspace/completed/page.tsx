@@ -5,6 +5,8 @@ import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Completed" };
+
 export default async function CompletedPage({
   searchParams,
 }: {

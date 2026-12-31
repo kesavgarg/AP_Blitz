@@ -8,6 +8,8 @@ import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Trends" };
+
 export default async function TrendsPage() {
   const user = await requireTeam();
   const [oneTime, promotional, settings] = await Promise.all([

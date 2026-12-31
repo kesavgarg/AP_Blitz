@@ -1,10 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { isFounder, requireUser } from "@/lib/auth";
-import { getRoleByKey, isActiveTeamKey } from "@/lib/roles";
+import { isActiveTeamKey } from "@/lib/roles";
 import { Avatar } from "@/components/workspace/avatar";
-import { openDirectMessage } from "@/actions/messages";
-import { SubmitButton } from "@/components/ui/submit-button";
 import Link from "next/link";
+
+export const metadata = { title: "Team" };
 
 export default async function TeamPage() {
   const user = await requireUser();
@@ -31,8 +31,8 @@ export default async function TeamPage() {
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         {visible.map((team) => (
           <section key={team.id} className="rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-xs uppercase tracking-wider text-ink/40">
-              {getRoleByKey(team.key)?.emoji} {team.name}
+            <p className="font-display text-2xl text-ink">
+              {team.name}
             </p>
             <p className="mt-1 text-sm text-ink/60">{team.description}</p>
             <ul className="mt-4 space-y-4">
@@ -47,14 +47,6 @@ export default async function TeamPage() {
                       </span>
                     </p>
                     <p className="text-xs text-ink/50">{m.user.bio || "No bio yet."}</p>
-                    {m.user.id !== user.id ? (
-                      <form action={openDirectMessage} className="mt-1">
-                        <input type="hidden" name="userId" value={m.user.id} />
-                        <SubmitButton className="text-xs underline" pendingLabel="Opening…">
-                          Message
-                        </SubmitButton>
-                      </form>
-                    ) : null}
                   </div>
                 </li>
               ))}

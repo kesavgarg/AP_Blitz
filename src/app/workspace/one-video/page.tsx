@@ -5,6 +5,8 @@ import { isOneTimeMember } from "@/lib/one-time";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "One video" };
+
 export default async function OneVideoStepPage() {
   const user = await requireTeam();
   if (!(await isOneTimeMember(user.id, user.role)) && !isAdmin(user)) redirect("/workspace");

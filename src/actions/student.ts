@@ -99,12 +99,12 @@ export async function submitVideoRequestAction(
       userId: admin.id,
       title: "New video request",
       body: `${subject.name}: ${parsed.data.unit}`,
-      href: "/admin/requests",
+      href: "/admin/feedback?show=requests",
       kind: "requestUpdates",
     });
   }
   revalidatePath("/student/requests");
-  revalidatePath("/admin/requests");
+  revalidatePath("/admin/feedback");
   return { success: "Request sent. AP Blitz can see it in the admin queue." };
 }
 
@@ -174,7 +174,7 @@ export async function saveNotificationPreferencesAction(formData: FormData) {
   const scope = String(formData.get("scope") || "team");
   const keys = scope === "student"
     ? (["newVideos", "subjectVideos", "announcements", "requestUpdates"] as const)
-    : (["newVideos", "announcements", "requestUpdates", "teamMessages", "deadlines", "meetings"] as const);
+    : (["newVideos", "announcements", "requestUpdates", "deadlines", "meetings"] as const);
   const existing = await prisma.notificationPreference.findUnique({ where: { userId: user.id } });
   const data = {
     newVideos: existing?.newVideos ?? true,

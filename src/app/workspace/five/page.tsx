@@ -8,6 +8,8 @@ import { createCourseDoc } from "@/actions/courses";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "5 For 5" };
+
 export default async function FiveForFivePage() {
   const user = await requireTeam();
   if (!onTeam(user, "FIVE_FOR_FIVE") && !isAdmin(user)) notFound();

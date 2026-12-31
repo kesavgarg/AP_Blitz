@@ -1,44 +1,57 @@
 import Link from "next/link";
 import { getOrgSettings } from "@/lib/settings";
 import { ROLES } from "@/lib/roles";
+import { SilkBackdrop } from "@/components/fx/silk-backdrop";
 
 export const metadata = { title: "About Us" };
 
 export default async function AboutPage() {
   const settings = await getOrgSettings();
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-20">
-      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">About Us</p>
-      <h1 className="mt-3 max-w-3xl font-display text-5xl leading-[0.95]">Students making AP content for other students.</h1>
-      <p className="mt-5 max-w-2xl text-lg text-paper/75">{settings.brandTagline}</p>
-      <p className="mt-4 max-w-2xl text-paper/70">{settings.founderBio}</p>
+    <div data-silk-zone className="relative -mt-24 pt-24">
+      <SilkBackdrop className="!bottom-auto h-[44rem]" strength={0.38} />
+      <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-10 lg:pt-20">
+        <h1 className="max-w-4xl font-display text-5xl leading-[0.98] md:text-7xl">Students making AP content for other students.</h1>
+        <p className="mt-6 max-w-2xl text-lg text-paper/75">{settings.founderBio}</p>
 
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
-        {[
-          ["Watch", "Free review videos, sorted by the AP class they belong to."],
-          ["Study", "Make a Blitzer account to save videos, pick your classes, and request topics."],
-          ["Join the team", "Applying is separate. Kesav reviews those. A Blitzer login is not a job application."],
-        ].map(([title, body]) => (
-          <article key={title} className="rounded-3xl border border-white/10 bg-black/45 p-6">
-            <h2 className="font-display text-2xl">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{body}</p>
-          </article>
-        ))}
-      </div>
+        <div className="mt-14 grid gap-10 md:grid-cols-2">
+          <section>
+            <h2 className="font-display text-3xl">Here to study?</h2>
+            <p className="mt-3 text-lg text-paper/70">
+              Every video is free. A student account lets you save videos, follow your classes and ask for topics.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href="/videos" className="velour !px-6 !py-3.5">
+                Watch videos
+              </Link>
+              <Link href="/register" className="glass rounded-full px-6 py-3.5 font-semibold">
+                Make an account
+              </Link>
+            </div>
+          </section>
+          <section>
+            <h2 className="font-display text-3xl">Want to make them?</h2>
+            <p className="mt-3 text-lg text-paper/70">
+              Apply to the team. Kesav reads every application and emails you either way.
+            </p>
+            <div className="mt-6">
+              <Link href="/join" className="velour velour-rose !px-6 !py-3.5">
+                Join the team
+              </Link>
+            </div>
+          </section>
+        </div>
 
-      <h2 className="mt-16 font-display text-4xl">Five ways to join the team</h2>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {ROLES.map((role) => (
-          <Link key={role.slug} href={`/join/${role.slug}`} className="rounded-3xl border border-white/10 bg-black/45 p-6 hover:border-volt/40">
-            <span className="text-2xl">{role.emoji}</span>
-            <h3 className="mt-3 font-display text-xl">{role.name}</h3>
-            <p className="mt-2 text-sm text-muted">{role.tagline}</p>
-          </Link>
-        ))}
+        <h2 className="mt-24 font-display text-4xl md:text-6xl">Who does what</h2>
+        <dl className="mt-6 divide-y divide-white/10">
+          {ROLES.map((role) => (
+            <div key={role.slug} className="grid gap-x-10 gap-y-1 py-6 md:grid-cols-[1fr_1.6fr]">
+              <dt className="font-display text-2xl font-bold">{role.name}</dt>
+              <dd className="text-lg text-paper/70">{role.description}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <Link href="/apply" className="mt-8 inline-flex rounded-full bg-volt px-6 py-3 font-semibold text-ink">
-        Apply to the team
-      </Link>
     </div>
   );
 }

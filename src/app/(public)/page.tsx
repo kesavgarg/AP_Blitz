@@ -1,71 +1,112 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getOrgSettings } from "@/lib/settings";
 import { getSessionUser } from "@/lib/auth";
-import { ClipEmbed, VideoEmbed } from "@/components/public/video-embed";
+import { VideoEmbed } from "@/components/public/video-embed";
 import { SubjectCard } from "@/components/public/subject-card";
+import { VideoGallery, type GalleryVideo } from "@/components/public/video-gallery";
+import { SilkBackdrop } from "@/components/fx/silk-backdrop";
+import { HeroWordmark } from "@/components/fx/hero-wordmark";
+import { VelourButton } from "@/components/ui/velour-button";
 import { SUBJECT_LOGOS } from "@/lib/subjects";
 import { listSubjects } from "@/lib/catalog";
+import { homeFor } from "@/lib/account-home";
+import { instagramEmbedFromUrl, youtubeIdFromUrl } from "@/lib/utils";
 import { prisma } from "@/lib/prisma";
 
-export default async function HomePage() {
-  const [settings, user, clips, subjects] = await Promise.all([
+function embedFor(url: string) {
+  const yt = youtubeIdFromUrl(url);
+  return yt ? `https://www.youtube.com/embed/${yt}?autoplay=1` : instagramEmbedFromUrl(url);
+}
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const [{ view }, user] = await Promise.all([searchParams, getSessionUser()]);
+  // Team members who land here (from Google, a bookmark, anywhere) go straight to work.
+  // "View public site" links pass ?view=site to skip this.
+  if (user && user.role !== "BLITZER" && view !== "site") redirect(homeFor(user.role));
+
+  const [settings, clips, subjects, latest] = await Promise.all([
     getOrgSettings(),
-    getSessionUser(),
-    prisma.showcaseClip.findMany({ orderBy: { sortOrder: "asc" } }),
+    prisma.showcaseClip.findMany({ orderBy: { sortOrder: "asc" }, take: 8 }),
     listSubjects(),
+    prisma.libraryVideo.findMany({
+      where: { status: "PUBLISHED" },
+      orderBy: { publishedAt: "desc" },
+      take: 12,
+      select: { id: true, title: true, url: true, unit: true, promotional: true, subject: { select: { shortName: true, color: true } } },
+    }),
   ]);
-  const accountHref = !user
-    ? "/login"
-    : user.role === "BLITZER"
-      ? "/student/dashboard"
-      : user.role === "FOUNDER"
-        ? "/admin"
-        : "/workspace";
   const offered = subjects.filter((subject) => subject.videoCount > 0);
+  const total = offered.reduce((sum, subject) => sum + subject.videoCount, 0);
+
+  const clipUrls = new Set(clips.map((clip) => clip.url));
+  const videos: GalleryVideo[] = [
+    ...clips.map((clip) => ({
+      id: clip.id,
+      title: clip.title,
+      label: "Reel",
+      cover: `/api/thumb/clip/${clip.id}`,
+      embed: embedFor(clip.url),
+      href: clip.url,
+      color: "#c74a22",
+    })),
+    ...latest
+      .filter((video) => !clipUrls.has(video.url))
+      .map((video) => ({
+        id: video.id,
+        title: video.title,
+        label: video.promotional ? "Promo" : video.subject.shortName,
+        cover: `/api/thumb/video/${video.id}`,
+        embed: embedFor(video.url),
+        href: `/videos/watch/${video.id}`,
+        color: video.subject.color,
+      })),
+  ].slice(0, 10);
 
   return (
     <div>
-      <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -left-16 top-10 h-48 w-48 rounded-full bg-[#F0A202]/30 blur-3xl" />
-        <div className="pointer-events-none absolute right-0 top-24 h-56 w-56 rounded-full bg-[#6272A8]/40 blur-3xl" />
-        <div className="pointer-events-none absolute bottom-0 left-1/3 h-40 w-40 rounded-full bg-[#E07A6F]/30 blur-3xl" />
-        <div className="relative mx-auto max-w-6xl px-4 pb-12 pt-6 md:pb-20 md:pt-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.22em] text-volt">Welcome to AP Blitz</p>
-          <h1 className="mt-4 max-w-4xl font-display text-5xl font-semibold leading-[0.92] tracking-tight md:text-7xl">
-            Your AP classes.
-            <span className="block text-paper/90">Explained by students, for students.</span>
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-paper/75">
-            AP Blitz makes AP review videos and resources so you can understand the hard parts,
-            prep for the exam, and study faster than rereading the textbook.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:max-w-xl">
-            <Link href="/videos" className="rounded-full bg-volt px-6 py-4 text-center text-lg font-semibold text-ink">
-              Watch Videos
-            </Link>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <Link href="/join" className="rounded-full border border-white/15 px-4 py-3 text-center text-sm font-semibold">
-                Apply to Join
-              </Link>
-              <Link href={user ? accountHref : "/login"} className="rounded-full border border-white/15 px-4 py-3 text-center text-sm font-semibold">
-                {user ? "My account" : "Log In"}
-              </Link>
-              <Link href="/about" className="rounded-full border border-white/15 px-4 py-3 text-center text-sm font-semibold">
-                About Us
-              </Link>
+      <section data-silk-zone className="relative -mt-24 overflow-hidden pt-24">
+        <SilkBackdrop />
+        <div className="relative mx-auto flex min-h-[calc(100svh-1rem)] max-w-6xl flex-col justify-center px-4 pb-16 pt-6">
+          <h1 className="sr-only">AP Blitz: AP review videos made by students, for students</h1>
+          <HeroWordmark />
+          <div className="mt-4 grid items-end gap-8 md:grid-cols-[1.2fr_1fr]">
+            <p className="font-display text-3xl font-semibold leading-[1.08] text-paper md:text-[2.7rem]">
+              The hard parts of your AP classes, explained by students who just took them.
+            </p>
+            <div className="md:justify-self-end">
+              <p className="max-w-sm text-paper/70">
+                Short videos, sorted by unit, free to watch.
+                {total ? ` ${total} up so far across ${offered.length} ${offered.length === 1 ? "class" : "classes"}.` : ""}
+              </p>
+              <div className="mt-6 flex flex-wrap items-center gap-4">
+                <VelourButton href="/videos" width={206} height={58}>
+                  Watch videos
+                </VelourButton>
+                <Link href="/join" className="glass rounded-full px-6 py-3.5 font-semibold">
+                  Join the team
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 pb-16">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Subjects with videos</p>
-            <h2 className="mt-2 font-display text-4xl">Jump into a class</h2>
+      {videos.length ? (
+        <section id="examples" className="scroll-mt-16 mx-auto max-w-6xl px-4 py-20">
+          <h2 className="max-w-2xl font-display text-4xl leading-[1.02] md:text-6xl">What we post</h2>
+          <p className="mt-3 max-w-lg text-paper/65">Scroll or drag the reel. Tap any card to play it here.</p>
+          <div className="mt-6">
+            <VideoGallery videos={videos} />
           </div>
-          <Link href="/videos" className="text-sm font-semibold text-volt">
-            Full library
+        </section>
+      ) : null}
+
+      <section className="mx-auto max-w-6xl px-4 py-20">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <h2 className="font-display text-4xl leading-[1.02] md:text-6xl">Pick your class</h2>
+          <Link href="/videos" className="glass rounded-full px-5 py-2.5 text-sm font-semibold">
+            See the full library
           </Link>
         </div>
         {offered.length ? (
@@ -84,41 +125,22 @@ export default async function HomePage() {
             ))}
           </div>
         ) : (
-          <div className="rounded-[1.6rem] border border-dashed border-white/15 bg-black/40 p-8 text-sm text-muted">
-            Published videos will show up here automatically, sorted by the AP subject saved on each video.
-          </div>
+          <p className="glass rounded-[1.8rem] p-8 text-paper/70">The first videos are on the way. Check back soon.</p>
         )}
       </section>
 
-      <section id="video" className="mx-auto max-w-6xl px-4 pb-20">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+      <section id="video" className="mx-auto max-w-6xl px-4 pb-24 pt-8">
+        <div className="glass grid items-center gap-8 rounded-[2.2rem] p-4 md:p-6 lg:grid-cols-[1.15fr_0.85fr]">
           <VideoEmbed url={settings.founderVideoUrl} type={settings.founderVideoType} />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan">From the founder</p>
-            <h2 className="mt-3 font-display text-4xl">Meet {settings.founderName}</h2>
-            <p className="mt-2 text-sm text-volt">{settings.founderTitle} of AP Blitz</p>
-            <p className="mt-4 text-paper/75">{settings.founderBio}</p>
+          <div className="px-2 pb-4 lg:pr-6">
+            <h2 className="font-display text-4xl leading-[1.02]">Meet {settings.founderName}</h2>
+            <p className="mt-2 text-volt">{settings.founderTitle} of AP Blitz</p>
+            <p className="mt-4 leading-relaxed text-paper/75">{settings.founderBio}</p>
+            <Link href="/about" className="mt-6 inline-block font-semibold text-paper underline decoration-volt decoration-2 underline-offset-4">
+              How AP Blitz works
+            </Link>
           </div>
         </div>
-      </section>
-
-      <section id="examples" className="mx-auto max-w-6xl px-4 pb-24">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-volt">Examples</p>
-        <h2 className="mt-2 font-display text-4xl">What we actually post</h2>
-        {clips.length ? (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {clips.map((clip) => (
-              <div key={clip.id}>
-                <ClipEmbed url={clip.url} title={clip.title} />
-                <p className="mt-2 text-sm text-paper/80">{clip.title}</p>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="mt-6 rounded-3xl border border-dashed border-white/15 bg-black/40 p-8 text-sm text-muted">
-            Reels land here once an admin pastes Instagram links in Settings.
-          </div>
-        )}
       </section>
     </div>
   );

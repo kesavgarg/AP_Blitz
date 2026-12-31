@@ -11,6 +11,8 @@ import { isPromotionalMember } from "@/lib/one-time";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Pipeline" };
+
 export default async function PipelinePage() {
   const user = await requireUser();
   if (await isPromotionalMember(user.id, user.role)) redirect("/workspace/trends");

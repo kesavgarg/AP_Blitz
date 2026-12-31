@@ -1,113 +1,125 @@
 import Link from "next/link";
-import { requireAdmin } from "@/lib/auth";
+import { isFounder, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRoleByKey } from "@/lib/roles";
-import { formatDateTime } from "@/lib/utils";
+import { unitLabel, shortTitle } from "@/lib/script-order";
+import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Admin" };
+
 export default async function AdminHome() {
   const user = await requireAdmin();
-  const now = new Date();
+  const founder = isFounder(user);
   const oneTimeAccepted = await prisma.application.findMany({
     where: { commitment: "ONE_TIME", status: "ACCEPTED", acceptedUserId: { not: null } },
     select: { acceptedUserId: true },
   });
   const oneTimeIds = oneTimeAccepted.map((row) => row.acceptedUserId).filter((id): id is string => Boolean(id));
-  const [members, oneTimers, blitzers, pendingApps, recentApps, activeTasks, overdue, meetings] =
-    await Promise.all([
-      prisma.user.count({
-        where: {
-          isActive: true,
-          role: { in: ["MEMBER", "TEAM_ADMIN"] },
-          ...(oneTimeIds.length ? { id: { notIn: oneTimeIds } } : {}),
-        },
-      }),
-      prisma.user.count({ where: { isActive: true, ...(oneTimeIds.length ? { id: { in: oneTimeIds } } : { id: { in: [] } }) } }),
-      prisma.user.count({ where: { isActive: true, role: "BLITZER" } }),
-      prisma.application.count({ where: { status: { in: ["NEW", "UNDER_REVIEW"] } } }),
-      prisma.application.findMany({
-        orderBy: { submittedAt: "desc" },
-        take: 8,
-      }),
-      prisma.task.count({ where: { status: { not: "COMPLETED" } } }),
-      prisma.task.count({ where: { deadline: { lt: now }, status: { not: "COMPLETED" } } }),
-      prisma.meeting.count({ where: { startAt: { gte: now } } }),
-    ]);
+  const [members, oneTimers, blitzers, waiting, waitingCount, openScripts, recording] = await Promise.all([
+    prisma.user.count({ where: { isActive: true, role: { in: ["MEMBER", "TEAM_ADMIN"] }, id: { notIn: oneTimeIds } } }),
+    prisma.user.count({ where: { isActive: true, id: { in: oneTimeIds } } }),
+    prisma.user.count({ where: { isActive: true, role: "BLITZER" } }),
+    prisma.application.findMany({
+      where: { status: { in: ["NEW", "UNDER_REVIEW"] } },
+      orderBy: { submittedAt: "asc" },
+      take: 8,
+    }),
+    prisma.application.count({ where: { status: { in: ["NEW", "UNDER_REVIEW"] } } }),
+    prisma.script.count({ where: { status: "APPROVED" } }),
+    prisma.video.findMany({
+      where: { creatorId: { not: null }, creatorStatus: { not: "done" }, contentItem: { script: { is: { status: "ASSIGNED" } } } },
+      orderBy: { assignedAt: "asc" },
+      include: { contentItem: { include: { script: { select: { title: true, apUnit: true, apSubject: true } } } } },
+    }),
+  ]);
+  const makers = await prisma.user.findMany({
+    where: { id: { in: recording.map((video) => video.creatorId!) } },
+    select: { id: true, firstName: true, lastName: true },
+  });
+  const makerName = new Map(makers.map((maker) => [maker.id, `${maker.firstName} ${maker.lastName}`]));
+  const teamHref = founder ? "/admin/team" : "/admin/applications";
 
   return (
     <div>
-      <p className="text-xs uppercase tracking-[0.2em] text-volt">Founder control center</p>
-      <h1 className="mt-2 font-display text-4xl">Hey {user.firstName}.</h1>
-      <p className="mt-2 text-sm text-paper/60">
-        These numbers are live from the database — not sample data. New applications land here
-        the second someone hits submit.
-      </p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Card n={pendingApps} l="Pending applications" href="/admin/applications" />
-        <Card n={members} l="Members" href="/admin/applications" />
-        <Card n={oneTimers} l="One timers" href="/admin/applications" />
-        <Card n={blitzers} l="Blitzers, not counted as members" href="/admin/applications" />
-        <Card n={activeTasks} l="Open tasks" href="/workspace/tasks" />
-        <Card n={overdue} l="Overdue tasks" href="/workspace/tasks" />
-        <Card n={meetings} l="Upcoming meetings" href="/workspace/meetings" />
+      <h1 className="font-display text-4xl leading-[1.02] md:text-6xl">
+        {waitingCount
+          ? `${waitingCount} ${waitingCount === 1 ? "person is" : "people are"} waiting on you.`
+          : `All caught up, ${user.firstName}.`}
+      </h1>
+
+      <div className="mt-9 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+        <section className="glass rounded-[2rem] p-6 md:p-8">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-2xl">New applications</h2>
+            <Link href="/admin/applications" className="text-sm text-volt">
+              See all
+            </Link>
+          </div>
+          <div className="mt-3 divide-y divide-white/10">
+            {waiting.map((app) => (
+              <Link
+                key={app.id}
+                href={`/admin/applications/${app.id}`}
+                className="group flex items-center justify-between gap-4 py-4"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-lg font-semibold">
+                    {app.firstName} {app.lastName}
+                  </span>
+                  <span className="block truncate text-sm text-paper/60">
+                    {app.commitment === "ONE_TIME" ? "One video" : getRoleByKey(app.firstChoice)?.name}, {formatDate(app.submittedAt)}
+                  </span>
+                </span>
+                <span className="velour !py-2.5 !text-sm">Review</span>
+              </Link>
+            ))}
+            {!waiting.length ? <p className="py-4 text-paper/60">Nobody new. Applications show up here as soon as they&apos;re sent.</p> : null}
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/10 bg-navy p-6 md:p-8">
+          <h2 className="font-display text-2xl">Being recorded</h2>
+          <div className="mt-3 divide-y divide-white/10">
+            {recording.slice(0, 8).map((video) => {
+              const script = video.contentItem.script!;
+              return (
+                <div key={video.id} className="py-4">
+                  <p className="font-semibold">
+                    <span className="text-volt">{unitLabel(script)}</span> {shortTitle(script)}
+                  </p>
+                  <p className="text-sm text-paper/60">
+                    {makerName.get(video.creatorId!) ?? "A video maker"}
+                    {video.assignedAt ? `, since ${formatDate(video.assignedAt)}` : ""}
+                  </p>
+                </div>
+              );
+            })}
+            {!recording.length ? <p className="py-4 text-paper/60">No accepted scripts right now.</p> : null}
+          </div>
+          {founder ? (
+            <Link href="/workspace/scripts" className="mt-2 inline-block text-sm text-volt">
+              {openScripts} open {openScripts === 1 ? "script" : "scripts"}
+            </Link>
+          ) : null}
+        </section>
       </div>
 
-      <section className="mt-8 rounded-3xl border border-white/10 bg-navy p-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-display text-2xl">Application inbox</h2>
-          <Link href="/admin/applications" className="text-sm text-volt">
-            View all
-          </Link>
-        </div>
-        {recentApps.length === 0 ? (
-          <p className="mt-4 text-sm text-paper/50">
-            No applications yet. When a student applies on the public site, their form shows up
-            here for you to accept or decline.
-          </p>
-        ) : (
-          <div className="mt-4 overflow-x-auto">
-            <table className="min-w-full text-left text-sm">
-              <thead className="text-paper/50">
-                <tr>
-                  <th className="py-2 pr-3">ID</th>
-                  <th className="py-2 pr-3">Name</th>
-                  <th className="py-2 pr-3">Role</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2">Submitted</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentApps.map((a) => (
-                  <tr key={a.id} className="border-t border-white/10">
-                    <td className="py-3 pr-3">
-                      <Link className="text-volt" href={`/admin/applications/${a.id}`}>
-                        {a.applicationId}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-3">
-                      {a.firstName} {a.lastName}
-                      <div className="text-xs text-paper/40">{a.email}</div>
-                    </td>
-                    <td className="py-3 pr-3">{getRoleByKey(a.firstChoice)?.name}</td>
-                    <td className="py-3 pr-3">{a.status.replaceAll("_", " ")}</td>
-                    <td className="py-3">{formatDateTime(a.submittedAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-7">
+        <Stat n={members} label="On the team" href={teamHref} />
+        <Stat n={oneTimers} label="Making one video" href={teamHref} />
+        <Stat n={blitzers} label="Student accounts" href={teamHref} />
+      </dl>
     </div>
   );
 }
 
-function Card({ n, l, href }: { n: number; l: string; href: string }) {
+function Stat({ n, label, href }: { n: number; label: string; href: string }) {
   return (
-    <Link href={href} className="rounded-3xl border border-white/10 bg-navy p-5">
-      <p className="font-display text-3xl">{n}</p>
-      <p className="text-sm text-paper/60">{l}</p>
+    <Link href={href} className="block">
+      <dd className="font-display text-4xl font-bold md:text-5xl">{n}</dd>
+      <dt className="mt-1 text-paper/60">{label}</dt>
     </Link>
   );
 }

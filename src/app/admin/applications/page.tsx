@@ -7,6 +7,8 @@ import { ApplicationStatus } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Applications" };
+
 export default async function ApplicationsPage({
   searchParams,
 }: {

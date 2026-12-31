@@ -8,7 +8,14 @@ import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE, VIEW_AS_COOKIE } from "@/lib/constants";
 import { AUTH_SECRET } from "@/lib/env";
 import type { PermissionRole, TeamKey } from "@prisma/client";
-const SESSION_DAYS = 14;
+/** Team members and students stay signed in on their device; admin accounts sign in monthly. */
+const SESSION_DAYS = 180;
+const ADMIN_SESSION_DAYS = 30;
+/**
+ * Every session started before this moment is signed out.
+ * Move it forward to sign everyone out again. Accounts and roles are untouched.
+ */
+const SESSIONS_START = new Date("2026-12-31T02:56:19Z");
 
 export type SessionUser = {
   id: string;
@@ -46,7 +53,9 @@ export async function revokeUserSessions(userId: string) {
 
 export async function createSession(userId: string) {
   const token = crypto.randomUUID() + crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+  const account = await prisma.user.findUnique({ where: { id: userId }, select: { role: true } });
+  const days = account?.role === "FOUNDER" || account?.role === "TEAM_ADMIN" ? ADMIN_SESSION_DAYS : SESSION_DAYS;
+  const expiresAt = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
   let ip: string | null = null;
   let userAgent: string | null = null;
   try {
@@ -64,7 +73,7 @@ export async function createSession(userId: string) {
   const jwt = await new SignJWT({ sid: token })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_DAYS}d`)
+    .setExpirationTime(`${days}d`)
     .sign(secret());
 
   const cookieStore = await cookies();
@@ -137,6 +146,7 @@ export const getRealSessionUser = cache(async (): Promise<SessionUser | null> =>
       include: { user: { include: accountInclude } },
     });
     if (!session || session.expiresAt < new Date() || !session.user.isActive) return null;
+    if (session.createdAt < SESSIONS_START) return null;
     return toSessionUser(session.user);
   } catch {
     return null;

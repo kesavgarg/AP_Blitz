@@ -19,7 +19,7 @@ export const applicationSchema = z.object({
   cityCounty: z.string().trim().min(1, "City/County is required").max(160),
   email: z.string().trim().email("Enter a valid email").max(160),
   phone: z.string().trim().min(7, "Enter a valid phone number").max(40),
-  apClasses: z.string().trim().min(2, "List your AP classes").max(4000),
+  apClasses: z.string().trim().max(4000).optional().or(z.literal("")),
   lane: z.enum(["one-video", "video-taker", "graphic-posts"], { message: "Pick a role" }),
   videoLane: z.enum(["EDUCATIONAL", "PROMOTIONAL"]).optional().or(z.literal("")),
   experience: z.string().trim().max(4000).optional().or(z.literal("")),
@@ -30,10 +30,9 @@ export const applicationSchema = z.object({
   additionalInfo: z.string().trim().max(4000).optional().or(z.literal("")),
 });
 
-/** "One video" applicants skip location, AP classes and the commitment questions. */
+/** "One video" applicants skip location and the commitment questions. */
 export const oneVideoApplicationSchema = applicationSchema.extend({
   cityCounty: z.string().trim().max(160).optional().or(z.literal("")),
-  apClasses: z.string().trim().max(4000).optional().or(z.literal("")),
   keepSiteOpen: yesNo.optional(),
   canBeRemoved: yesNo.optional(),
   weeklyDeadline: yesNo.optional(),

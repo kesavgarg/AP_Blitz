@@ -1,23 +1,20 @@
 "use client";
 
+import Link from "next/link";
+
 export default function Error({ reset }: { reset: () => void }) {
   return (
-    <div className="mesh grid min-h-screen place-items-center px-4 text-center">
-      <div>
-        <p className="text-xs uppercase tracking-[0.2em] text-volt">Something broke</p>
-        <h1 className="mt-3 font-display text-5xl">This page hit an error.</h1>
-        <p className="mt-3 text-paper/70">Refresh, or go back to the home page and try again.</p>
+    <div className="grid min-h-screen place-items-center px-4 text-center">
+      <div className="glass max-w-xl rounded-[2.2rem] p-9 md:p-12">
+        <h1 className="font-display text-5xl leading-none">That didn&apos;t load.</h1>
+        <p className="mt-4 text-lg text-paper/70">Try again. If it keeps happening, text Kesav what you were doing.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex rounded-full bg-volt px-5 py-3 font-semibold text-ink"
-          >
+          <button type="button" onClick={reset} className="velour !px-7 !py-4 !text-base">
             Try again
           </button>
-          <a href="/" className="inline-flex rounded-full border border-white/20 px-5 py-3 font-semibold">
-            Back to AP Blitz
-          </a>
+          <Link href="/" className="rounded-full border border-white/20 px-6 py-3.5 font-semibold">
+            Go to AP Blitz
+          </Link>
         </div>
       </div>
     </div>

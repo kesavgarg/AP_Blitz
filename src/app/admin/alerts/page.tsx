@@ -6,6 +6,8 @@ import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Alerts" };
+
 export default async function AdminAlertsPage() {
   const user = await requireAdmin();
   const notes = await prisma.notification.findMany({
