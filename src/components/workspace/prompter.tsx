@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { sayTime, spokenSeconds, TALK_WPM, type PromptLine } from "@/lib/script-time";
 import { useStored } from "@/lib/use-stored";
 import { cn } from "@/lib/utils";
+import { verticalStream } from "@/lib/vertical-video";
 
 type Prefs = { wpm: number; size: number; mirror: boolean };
 const DEFAULTS: Prefs = { wpm: TALK_WPM, size: 44, mirror: false };
@@ -23,6 +24,9 @@ function readPrefs(raw: string | null): Prefs {
     return DEFAULTS;
   }
 }
+
+/** The 9:16 box in the middle of the screen: what the camera sees is what gets saved. */
+const FRAME = "w-[min(100vw,calc(100dvh*9/16))]";
 
 type Phase = "ready" | "counting" | "rolling" | "paused" | "done";
 type Clip = { url: string; file: File };
@@ -170,12 +174,20 @@ export function Prompter({ title, lines, back }: { title: string; lines: PromptL
   }
 
   function record() {
-    if (!camera) return;
+    if (!camera || !preview.current?.videoWidth) return;
+    let tall: ReturnType<typeof verticalStream>;
+    try {
+      tall = verticalStream(preview.current, camera);
+    } catch {
+      setProblem("This browser can't film tall videos. Try Chrome or Safari, or film with your camera app.");
+      return;
+    }
     const type = clipType();
     const chunks: Blob[] = [];
-    const take = new MediaRecorder(camera, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 10_000_000 });
+    const take = new MediaRecorder(tall.stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: 10_000_000 });
     take.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     take.onstop = () => {
+      tall.stop();
       setRecording(false);
       setPhase((now) => (now === "rolling" || now === "counting" ? "paused" : now));
       if (!chunks.length) return;
@@ -211,7 +223,11 @@ export function Prompter({ title, lines, back }: { title: string; lines: PromptL
 
   return (
     <div className="fixed inset-0 z-[60] flex flex-col bg-black text-white" data-prompter={phase}>
-      {camera ? <video ref={preview} autoPlay muted playsInline className="absolute inset-0 h-full w-full -scale-x-100 object-cover opacity-55" /> : null}
+      {camera ? (
+        <div className={cn("absolute inset-0 m-auto aspect-[9/16] overflow-hidden ring-1 ring-white/25 sm:rounded-2xl", FRAME)}>
+          <video ref={preview} autoPlay muted playsInline className="h-full w-full -scale-x-100 object-cover opacity-55" />
+        </div>
+      ) : null}
 
       <div className={cn("relative z-10 flex items-center justify-between gap-3 bg-black/60 px-4 py-3 transition-opacity", rolling && "opacity-35 focus-within:opacity-100 hover:opacity-100")}>
         <Link href={back} className={chip}>
@@ -231,13 +247,13 @@ export function Prompter({ title, lines, back }: { title: string; lines: PromptL
         </p>
       ) : null}
 
-      <div className="relative min-h-0 flex-1">
+      <div className={cn("relative min-h-0 flex-1", camera && cn("mx-auto", FRAME))}>
         {/* Read at this line: it sits near the top, close to where the camera is. */}
         <span aria-hidden="true" className="pointer-events-none absolute left-0 top-[24%] z-10 h-0 w-0 border-y-[11px] border-l-[16px] border-y-transparent border-l-volt" />
         <div
           ref={view}
           onClick={toggle}
-          className={cn("no-scrollbar h-full cursor-pointer overflow-y-auto px-7 [mask-image:linear-gradient(transparent,#000_16%,#000_62%,transparent)] md:px-[12vw]", prefs.mirror && "-scale-x-100")}
+          className={cn("no-scrollbar h-full cursor-pointer overflow-y-auto px-7 [mask-image:linear-gradient(transparent,#000_16%,#000_62%,transparent)]", !camera && "md:px-[12vw]", prefs.mirror && "-scale-x-100")}
         >
           <div className="h-[22vh]" />
           <div ref={text} className="font-semibold leading-[1.34] [text-shadow:0_2px_14px_rgba(0,0,0,0.9)]" style={{ fontSize: prefs.size }}>
@@ -268,10 +284,10 @@ export function Prompter({ title, lines, back }: { title: string; lines: PromptL
 
       {clip && !recording ? (
         <div role="status" className="relative z-10 mx-auto mb-3 flex w-[min(34rem,calc(100%-1.5rem))] items-center gap-4 rounded-[1.6rem] bg-[#1b1b1f] p-3">
-          <video src={clip.url} controls playsInline className="h-24 w-36 shrink-0 rounded-xl bg-black object-contain" />
+          <video src={clip.url} controls playsInline className="aspect-[9/16] h-48 shrink-0 rounded-xl bg-black object-contain" />
           <div>
             <p className="font-semibold">Your take is ready.</p>
-            <p className="text-sm text-white/65">Save it before you close this page.</p>
+            <p className="text-sm text-white/65">It&apos;s 9:16, ready for Reels. Save it before you close this page.</p>
             <button type="button" onClick={saveClip} className="velour mt-2 !py-2 !text-sm">
               Save video
             </button>
@@ -303,7 +319,7 @@ export function Prompter({ title, lines, back }: { title: string; lines: PromptL
         </div>
         <Slider label="Speed" value={prefs.wpm} min={80} max={280} step={5} onChange={(wpm) => set({ wpm })} />
         <Slider label="Size" value={prefs.size} min={24} max={96} step={2} onChange={(size) => set({ size })} />
-        <p className="w-full text-center text-xs text-white/55 max-md:hidden">Space starts and pauses. Up and down change the speed. R goes back to the top.</p>
+        <p className="w-full text-center text-xs text-white/55 max-md:hidden">{camera ? "The box is what gets saved, 9:16 like a Reel. " : ""}Space starts and pauses. Up and down change the speed. R goes back to the top.</p>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { scriptBlocks, isLabel, sayTime, spokenWords } from "../src/lib/script-t
 import { addWarning, readWarnings } from "../src/lib/warning-list";
 import { byUnit, fullTitle, shortTitle, unitLabel, unitOf } from "../src/lib/script-order";
 import { SUBJECTS } from "../src/lib/subjects";
+import { isVertical, verticalCrop } from "../src/lib/vertical-video";
 import { easternInput, parseEastern } from "../src/lib/eastern";
 
 test("every AP Blitz class has an exam date, and ids are unique", () => {
@@ -118,4 +119,15 @@ test("a script that covers several topics shows all of them", () => {
   assert.equal(full("Unit 6 Topic 2 State Expansion"), "6.2 State Expansion");
   assert.equal(full("Unit 2 Supply"), "Unit 2 Supply");
   assert.deepEqual(["2.2", "2.1-2.3", "2.1"].map((apUnit) => ({ title: "x", apUnit })).sort(byUnit).map(unitLabel), ["2.1", "2.1-2.3", "2.2"]);
+});
+
+test("filming crops to 9:16 from the middle without stretching", () => {
+  assert.deepEqual(verticalCrop(1920, 1080), { x: 656.25, y: 0, w: 607.5, h: 1080 });
+  assert.deepEqual(verticalCrop(1080, 1920), { x: 0, y: 0, w: 1080, h: 1920 });
+  for (const [w, h] of [[1280, 720], [640, 480], [720, 1600], [1000, 1000]]) {
+    const crop = verticalCrop(w, h);
+    assert.ok(isVertical(crop.w, crop.h) && crop.w <= w && crop.h <= h, `${w}x${h}`);
+  }
+  assert.equal(isVertical(1920, 1080), false);
+  assert.equal(isVertical(0, 0), false);
 });
