@@ -6,6 +6,8 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "My AP classes" };
+
 export default async function ClassesPage() {
   const user = await requireUser();
   const [subjects, selected] = await Promise.all([

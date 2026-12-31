@@ -8,6 +8,7 @@ import { VideoGallery, type GalleryVideo } from "@/components/public/video-galle
 import { SilkBackdrop } from "@/components/fx/silk-backdrop";
 import { HeroWordmark } from "@/components/fx/hero-wordmark";
 import { VelourButton } from "@/components/ui/velour-button";
+import { daysBetween, FIRST_EXAM_DAY, todayKey } from "@/lib/exam-dates";
 import { SUBJECT_LOGOS } from "@/lib/subjects";
 import { listSubjects } from "@/lib/catalog";
 import { homeFor } from "@/lib/account-home";
@@ -38,6 +39,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   ]);
   const offered = subjects.filter((subject) => subject.videoCount > 0);
   const total = offered.reduce((sum, subject) => sum + subject.videoCount, 0);
+
+  const examsIn = daysBetween(todayKey(), FIRST_EXAM_DAY);
 
   const clipUrls = new Set(clips.map((clip) => clip.url));
   const videos: GalleryVideo[] = [
@@ -130,6 +133,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <p className="glass rounded-[1.8rem] p-8 text-paper/70">The first videos are on the way. Check back soon.</p>
         )}
       </section>
+
+      {examsIn > 0 ? (
+        <section className="mx-auto max-w-6xl px-4 pb-12">
+          <Link href="/exams" className="group flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-[2.2rem] bg-volt p-7 text-[#170a03] md:p-10">
+            <span className="font-display text-[2.6rem] font-black leading-[0.95] md:text-7xl">{examsIn} days</span>
+            <span className="max-w-md flex-1 basis-72 text-lg leading-snug">
+              until the first AP exam. See your date, put it on your calendar, and get a week-by-week plan.
+            </span>
+            <span className="rounded-full bg-[#170a03] px-6 py-3.5 font-semibold text-paper">Exam countdown</span>
+          </Link>
+        </section>
+      ) : null}
 
       <section id="video" className="mx-auto max-w-6xl px-4 pb-24 pt-8">
         <div className="scroll-grow glass grid items-center gap-8 rounded-[2.2rem] p-4 md:p-6 lg:grid-cols-[1.15fr_0.85fr]">

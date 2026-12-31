@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { guestDeclined, readGuestVideo, rememberGuestVideo } from "@/lib/guest-watch";
+import { useEffect } from "react";
+import { DECLINED_KEY, readGuestVideo, rememberGuestVideo } from "@/lib/guest-watch";
+import { useStored } from "@/lib/use-stored";
 
 export function RegisterToWatchMore({ className = "" }: { className?: string }) {
   return (
@@ -17,14 +18,11 @@ export function RegisterToWatchMore({ className = "" }: { className?: string }) 
 
 /** Records the one free video after they choose Not now. */
 export function GuestWatchClaim({ videoId }: { videoId: string }) {
-  const [used, setUsed] = useState(false);
+  const used = useStored(DECLINED_KEY)[0] === "1";
 
   useEffect(() => {
-    if (!guestDeclined()) return;
-    const existing = readGuestVideo();
-    if (!existing) rememberGuestVideo(videoId);
-    setUsed(true);
-  }, [videoId]);
+    if (used && !readGuestVideo()) rememberGuestVideo(videoId);
+  }, [used, videoId]);
 
   if (!used) return null;
   return <RegisterToWatchMore className="mt-4" />;

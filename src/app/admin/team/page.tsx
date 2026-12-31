@@ -8,6 +8,7 @@ import { AddMemberForm } from "@/components/admin/add-member-form";
 import { MemberEditForm } from "@/components/admin/member-edit-form";
 import { PasswordForm } from "@/components/admin/password-form";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { ListFilter } from "@/components/ui/list-filter";
 import { KickButton, RemoveRoleButton } from "@/components/admin/kick-button";
 import type { Prisma } from "@prisma/client";
 
@@ -62,8 +63,11 @@ export default async function AdminTeamPage() {
         </div>
       </details>
 
-      <PeopleSection title="Club members" people={members} />
-      <PeopleSection title="Blitzers" people={blitzers} />
+      <ListFilter within="people" label="Search by name, email or role" className="mt-6 max-w-md" />
+      <div id="people">
+        <PeopleSection title="Club members" people={members} />
+        <PeopleSection title="Blitzers" people={blitzers} />
+      </div>
     </div>
   );
 }
@@ -87,7 +91,7 @@ function initials(u: Person) {
 
 function PeopleSection({ title, people }: { title: string; people: Person[] }) {
   return (
-    <section className="mt-10">
+    <section data-find-group className="mt-10">
       <h2 className="font-display text-2xl">
         {title} <span className="text-base text-paper/40">{people.length}</span>
       </h2>
@@ -119,7 +123,10 @@ function PersonCard({ u }: { u: Person }) {
   const missingRoles = ROLES.filter((r) => isActiveTeamKey(r.key) && !u.memberships.some((m) => m.team.key === r.key));
 
   return (
-    <details className="group rounded-3xl border border-white/10 bg-navy open:border-volt/30">
+    <details
+      data-find={`${u.firstName} ${u.lastName} ${u.email} ${roles.map((m) => m.team.name).join(" ")}`}
+      className="group rounded-3xl border border-white/10 bg-navy open:border-volt/30"
+    >
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-3">
         {photo ? (
           // Stored on our file route; the founder session loads it.

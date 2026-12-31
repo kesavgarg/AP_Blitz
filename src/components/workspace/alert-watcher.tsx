@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
-const FAVICON = "/logo-ap-blitz.png";
+const FAVICON = "/icon-192.png";
 
 function playPing() {
   try {

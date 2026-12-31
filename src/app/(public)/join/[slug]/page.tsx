@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRoleBySlug } from "@/lib/roles";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const role = getRoleBySlug((await params).slug);
+  return role ? { title: role.name, description: role.tagline } : {};
+}
 
 export default async function RolePage({
   params,

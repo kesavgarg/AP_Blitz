@@ -27,6 +27,7 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ["bcryptjs", "@prisma/client", "web-push"],
   experimental: {
     serverActions: {
@@ -43,6 +44,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          // The teleprompter films with the camera and microphone. Nothing else on the page may ask for them.
+          { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()" },
         ],
       },
     ];

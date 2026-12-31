@@ -1,9 +1,10 @@
+import { formatStamp } from "@/lib/eastern";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { isFounder, requireAdmin } from "@/lib/auth";
 import { setRequestStatusAction } from "@/actions/library";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { cn, formatDateTime } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
               <p className="mt-2 text-paper/85">{row.item.prompt}</p>
               {row.item.details ? <p className="mt-1 text-paper/65">{row.item.details}</p> : null}
               <p className="mt-2 text-sm text-paper/50">
-                {row.item.user.firstName} {row.item.user.lastName}, {formatDateTime(row.item.createdAt)}
+                {row.item.user.firstName} {row.item.user.lastName}, {formatStamp(row.item.createdAt)}
               </p>
               <form action={setRequestStatusAction} className="mt-4 flex flex-wrap gap-2">
                 <input type="hidden" name="id" value={row.item.id} />
@@ -108,7 +109,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
               </p>
               <p className="mt-2 text-lg text-paper/90">{row.item.message}</p>
               <p className="mt-2 text-sm text-paper/50">
-                {row.item.user.firstName} {row.item.user.lastName}, {formatDateTime(row.item.createdAt)}
+                {row.item.user.firstName} {row.item.user.lastName}, {formatStamp(row.item.createdAt)}
                 {row.item.video ? `, about ${row.item.video.title}` : ""}
               </p>
             </article>

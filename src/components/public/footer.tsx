@@ -25,6 +25,9 @@ export function PublicFooter({
             <Link href="/videos" className="hover:text-volt">
               Watch videos
             </Link>
+            <Link href="/exams" className="hover:text-volt">
+              Exam countdown
+            </Link>
             <Link href="/register" className="hover:text-volt">
               Become a Blitzer
             </Link>

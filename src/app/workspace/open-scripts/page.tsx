@@ -4,10 +4,12 @@ import { isFounder, requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { acceptPublishedScript } from "@/actions/content";
+import { sayTime, spokenSeconds } from "@/lib/script-time";
 import { groupBySubject, shortTitle, unitLabel, unitOf } from "@/lib/script-order";
 import { LiveRefresh } from "@/components/workspace/live-refresh";
 import { ScriptBody } from "@/components/workspace/script-body";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Icon } from "@/components/ui/icon";
 import { VelourButton } from "@/components/ui/velour-button";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +100,7 @@ export default async function OpenScriptsPage({
                 {unitOf(next) ? <span className="text-volt">{unitLabel(next)} </span> : null}
                 {shortTitle(next)}
               </h2>
+              {next.body.trim() ? <p className="mt-2 text-ink/60">About {sayTime(spokenSeconds(next.body))} to say</p> : null}
             </div>
             {taker ? (
               <form action={acceptPublishedScript}>
@@ -112,6 +115,9 @@ export default async function OpenScriptsPage({
           </div>
           <div className="mt-6 border-t border-black/10 pt-6">
             <ScriptBody body={next.body} />
+            <Link href={`/workspace/prompter/${next.id}`} className="mt-6 inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2 text-sm font-semibold text-ink">
+              <Icon name="camera" /> Try it on the teleprompter
+            </Link>
           </div>
         </article>
       ) : null}

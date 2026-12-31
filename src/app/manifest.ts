@@ -8,11 +8,17 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#000000",
+    background_color: "#0b0b0d",
     theme_color: "#ff914d",
     icons: [
-      { src: "/logo-ap-blitz.png", sizes: "512x512", type: "image/png", purpose: "any" },
-      { src: "/logo-ap-blitz.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+    ],
+    shortcuts: [
+      { name: "Watch videos", url: "/videos" },
+      { name: "Exam countdown", url: "/exams" },
+      { name: "My study plan", url: "/student/plan" },
     ],
   };
 }

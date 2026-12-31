@@ -1,7 +1,8 @@
+import { formatStamp } from "@/lib/eastern";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isFounder, onTeam, requireUser } from "@/lib/auth";
-import { CONTENT_STATUS_LABELS, formatDateTime, pipelineIndex, PIPELINE_STEPS } from "@/lib/utils";
+import { CONTENT_STATUS_LABELS, pipelineIndex, PIPELINE_STEPS } from "@/lib/utils";
 
 export const metadata = { title: "Work item" };
 
@@ -59,7 +60,7 @@ export default async function ContentDetail({
           <ul className="mt-3 space-y-2 text-sm">
             {item.history.map((h) => (
               <li key={h.id}>
-                {h.action} · {formatDateTime(h.createdAt)}
+                {h.action} · {formatStamp(h.createdAt)}
               </li>
             ))}
           </ul>

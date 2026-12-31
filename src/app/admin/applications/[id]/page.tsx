@@ -1,8 +1,8 @@
+import { formatStamp } from "@/lib/eastern";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isFounder, requireAdmin } from "@/lib/auth";
 import { GRADE_LABELS, getRoleByKey, ROLES } from "@/lib/roles";
-import { formatDateTime } from "@/lib/utils";
 import { acceptApplication, placeOneTimeMember, rejectApplication, updateApplicationStatus } from "@/actions/admin";
 import { RolePicker } from "@/components/admin/role-picker";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -44,7 +44,7 @@ export default async function ApplicationDetail({
         <p className="mt-2 text-sm">
           {app.email} · {app.phone}
         </p>
-        <p className="mt-2 text-xs text-paper/40">Submitted {formatDateTime(app.submittedAt)}</p>
+        <p className="mt-2 text-xs text-paper/40">Submitted {formatStamp(app.submittedAt)}</p>
         {app.photoUrl ? (
           // Applicant photo stored on our file route. Admin session is required to load it.
           // eslint-disable-next-line @next/next/no-img-element

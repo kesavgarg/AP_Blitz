@@ -1,3 +1,4 @@
+import { formatStampDay } from "@/lib/eastern";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ScriptStatus } from "@prisma/client";
@@ -6,11 +7,13 @@ import { canWriteScripts, isFounder, requireUser } from "@/lib/auth";
 import { archiveScript, deleteScript, publishScript, saveScript } from "@/actions/content";
 import { SCRIPT_SUBJECTS } from "@/lib/ap-subjects";
 import { groupBySubject, unitLabel } from "@/lib/script-order";
-import { formatDate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { VelourButton } from "@/components/ui/velour-button";
 import { Icon } from "@/components/ui/icon";
+import { ListFilter } from "@/components/ui/list-filter";
+import { ScriptEditor } from "@/components/workspace/script-editor";
 import { LiveRefresh } from "@/components/workspace/live-refresh";
 
 export const dynamic = "force-dynamic";
@@ -123,7 +126,8 @@ export default async function ScriptsWorkspace({
       </nav>
 
       <div className="mt-5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
-        <aside className="rounded-[1.8rem] bg-white p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+        <aside id="script-list" className="rounded-[1.8rem] bg-white p-3 lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+          {shown.length > 5 ? <ListFilter within="script-list" label="Search these scripts" className="mb-2 px-1 pt-1 text-ink" /> : null}
           {groups.length === 0 ? (
             <p className="px-3 py-4 text-sm text-ink/60">
               {view === "open"
@@ -134,7 +138,7 @@ export default async function ScriptsWorkspace({
             </p>
           ) : null}
           {groups.map((group) => (
-            <details key={group.subject} open={group.subject === (active?.apSubject || "No subject")} className="group">
+            <details key={group.subject} data-find-group open={group.subject === (active?.apSubject || "No subject")} className="group">
               <summary className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 font-display text-lg font-bold text-ink">
                 {group.subject.replace(/^AP /, "")}
                 <span className="text-sm font-medium text-ink/50">{group.items.length}</span>
@@ -146,6 +150,7 @@ export default async function ScriptsWorkspace({
                   return (
                     <Link
                       key={s.id}
+                      data-find={`${group.subject} ${unitLabel(s)} ${s.title} ${by ?? ""}`}
                       href={`/workspace/scripts?id=${s.id}`}
                       scroll={false}
                       aria-current={on ? "true" : undefined}
@@ -180,7 +185,7 @@ export default async function ScriptsWorkspace({
                       ? "uploaded the video"
                       : "accepted this"}
                   {activeVideo?.assignedAt ? (
-                    <span className="text-ink/60"> (accepted {formatDate(activeVideo.assignedAt)})</span>
+                    <span className="text-ink/60"> (accepted {formatStampDay(activeVideo.assignedAt)})</span>
                   ) : null}
                 </p>
                 {founder ? (
@@ -224,17 +229,15 @@ export default async function ScriptsWorkspace({
               {unitLabel(active) === "No unit" ? (
                 <p className="text-sm text-coral">Add the unit number so makers get this in the right order.</p>
               ) : null}
-              <textarea
-                name="body"
-                aria-label="Script"
-                defaultValue={body}
-                rows={18}
-                className={cn(INPUT, "leading-7")}
-                placeholder={"HOOK:\n\nPOINT 1:\n\nPOINT 2:\n\nOUTRO:"}
-              />
-              <SubmitButton className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper" pendingLabel="Saving…">
-                Save changes
-              </SubmitButton>
+              <ScriptEditor id={active.id} body={body} className={cn(INPUT, "leading-7")} />
+              <div className="flex flex-wrap items-center gap-3">
+                <SubmitButton className="rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper" pendingLabel="Saving…">
+                  Save changes
+                </SubmitButton>
+                <Link href={`/workspace/prompter/${active.id}`} className="inline-flex items-center gap-2 rounded-full border border-black/10 px-4 py-2.5 text-sm font-semibold text-ink">
+                  <Icon name="camera" /> Read it on the teleprompter
+                </Link>
+              </div>
             </form>
 
             <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-6">

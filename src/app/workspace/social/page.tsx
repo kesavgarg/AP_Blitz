@@ -1,8 +1,8 @@
+import { formatStamp } from "@/lib/eastern";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isFounder, onTeam, requireUser } from "@/lib/auth";
 import { submitSocialIdea, approveIdea } from "@/actions/content";
-import { formatDateTime } from "@/lib/utils";
 
 export const metadata = { title: "Ideas" };
 
@@ -55,7 +55,7 @@ export default async function SocialWorkspace() {
               </a>
             ) : null}
             <p className="mt-2 text-xs text-ink/40">
-              {idea.author.firstName} · {formatDateTime(idea.createdAt)}
+              {idea.author.firstName} · {formatStamp(idea.createdAt)}
             </p>
             {canApprove && idea.status === "submitted" ? (
               <form action={approveIdea} className="mt-3 flex gap-2">

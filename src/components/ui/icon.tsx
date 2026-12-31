@@ -2,6 +2,9 @@ import { cn } from "@/lib/utils";
 
 /** One stroke weight and one grid, so every icon in the app looks like it belongs to the same set. */
 const PATHS = {
+  search: "M10.8 17.6a6.800 6.800 0 1 0 0-13.600 6.800 6.800 0 0 0 0 13.600zM15.800 15.800 20 20",
+  clock: "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 7.500V12l3 2",
+  chart: "M4.500 19.500h15M7 16v-4M12 16V6M17 16V9",
   home: "M4 11.2 12 4l8 7.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
   shield: "M12 3.5 19 6v5.4c0 4.3-2.9 7.4-7 9.1-4.1-1.7-7-4.8-7-9.1V6zM9.2 12l2 2 3.8-4",
   check: "M4.5 12.5 10 18 19.5 7",

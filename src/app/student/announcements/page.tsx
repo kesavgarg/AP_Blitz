@@ -1,9 +1,11 @@
+import { formatStamp } from "@/lib/eastern";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { flushScheduledAnnouncements } from "@/lib/announcements";
-import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = { title: "Announcements" };
 
 export default async function StudentAnnouncementsPage() {
   const user = await requireUser();
@@ -36,7 +38,7 @@ export default async function StudentAnnouncementsPage() {
           <article key={row.id} className="rounded-3xl border border-white/10 bg-black/30 p-5">
             <h2 className="font-display text-2xl">{row.title}</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm text-paper/80">{row.body}</p>
-            <p className="mt-3 text-xs text-paper/45">{formatDateTime(row.createdAt)} · {row.audience.toLowerCase()}</p>
+            <p className="mt-3 text-xs text-paper/45">{formatStamp(row.createdAt)} · {row.audience.toLowerCase()}</p>
           </article>
         ))}
         {rows.length === 0 ? <p className="text-sm text-paper/50">No announcements for Blitzers yet.</p> : null}

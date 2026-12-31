@@ -1,5 +1,7 @@
 "use server";
 
+import { todayKey } from "@/lib/exam-dates";
+import { WATCHED } from "@/lib/user-days";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -281,9 +283,14 @@ export async function recordViewAction(videoId: string) {
   if (!videoId) return;
   const jar = await cookies();
   const key = `apblitz_view_${videoId}`;
-  if (jar.get(key)) return;
-  const video = await prisma.libraryVideo.findFirst({ where: { id: videoId, status: "PUBLISHED" } });
+  const user = await getSessionUser();
+  const student = user?.role === "BLITZER" && !user.viewingAs ? user : null;
+  const counted = Boolean(jar.get(key));
+  if (counted && !student) return;
+  const video = await prisma.libraryVideo.findFirst({ where: { id: videoId, status: "PUBLISHED" }, select: { id: true } });
   if (!video) return;
+  if (student) await rememberWatched(student.id, videoId);
+  if (counted) return;
   await prisma.libraryVideo.update({
     where: { id: videoId },
     data: { viewCount: { increment: 1 } },
@@ -291,19 +298,33 @@ export async function recordViewAction(videoId: string) {
   jar.set(key, "1", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 12 });
 }
 
+/** Puts the video in "Keep watching" and counts today toward the student's streak, once a day per video. */
+async function rememberWatched(userId: string, videoId: string) {
+  await prisma.watchProgress.upsert({
+    where: { userId_videoId: { userId, videoId } },
+    update: { updatedAt: new Date() },
+    create: { userId, videoId },
+  });
+  const last = await prisma.videoEvent.findFirst({
+    where: { userId, videoId, action: WATCHED },
+    orderBy: { createdAt: "desc" },
+    select: { createdAt: true },
+  });
+  if (last && todayKey(last.createdAt) === todayKey()) return;
+  await prisma.videoEvent.create({ data: { userId, videoId, action: WATCHED } });
+}
+
 export async function recordProgressAction(videoId: string, seconds: number) {
   const user = await getSessionUser();
-  if (!user || user.role !== "BLITZER") return;
-  if (!Number.isFinite(seconds) || seconds < 0) return;
-  const video = await prisma.libraryVideo.findFirst({ where: { id: videoId, status: "PUBLISHED" } });
+  if (!user || user.role !== "BLITZER" || user.viewingAs) return;
+  if (!Number.isFinite(seconds) || seconds < 0 || seconds > 60 * 60 * 12) return;
+  const video = await prisma.libraryVideo.findFirst({ where: { id: videoId, status: "PUBLISHED" }, select: { id: true } });
   if (!video) return;
   await prisma.watchProgress.upsert({
     where: { userId_videoId: { userId: user.id, videoId } },
     update: { positionSeconds: Math.floor(seconds) },
     create: { userId: user.id, videoId, positionSeconds: Math.floor(seconds) },
   });
-  revalidatePath("/student/dashboard");
-  revalidatePath("/videos");
 }
 
 export async function setRequestStatusAction(formData: FormData) {

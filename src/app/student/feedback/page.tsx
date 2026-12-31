@@ -5,6 +5,8 @@ import { FeedbackForm } from "@/components/student/feedback-form";
 
 export const dynamic = "force-dynamic";
 
+export const metadata = { title: "Feedback" };
+
 export default async function FeedbackPage() {
   await requireUser();
   const [subjects, videos] = await Promise.all([

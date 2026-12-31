@@ -1,10 +1,10 @@
+import { formatStampDay } from "@/lib/eastern";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { isAdmin, requireTeam } from "@/lib/auth";
 import { addTrendLink, claimTrendLink, completeTrendLink, deleteTrendLink, updateTrendDescription } from "@/actions/trends";
 import { isOneTimeMember, isPromotionalMember } from "@/lib/one-time";
 import { getOrgSettings } from "@/lib/settings";
-import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +43,7 @@ export default async function TrendsPage() {
             You cannot edit this list. Pick one. It leaves the page so nobody else takes it. Then record it.
           </p>
           <p className="mt-2 text-sm text-ink/70">
-            You have 5 days{deadline ? `. Send it by ${formatDate(deadline)}` : ""}.
+            You have 5 days{deadline ? `. Send it by ${formatStampDay(deadline)}` : ""}.
           </p>
           {picked ? (
             <Link href="/workspace/send" className="mt-4 inline-flex rounded-full bg-volt px-5 py-3 text-sm font-semibold text-ink">

@@ -1,8 +1,8 @@
+import { formatStamp } from "@/lib/eastern";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { markAdminAlertsRead } from "@/actions/logs";
-import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,7 @@ export default async function AdminAlertsPage() {
           >
             <p className="font-medium">{note.title}</p>
             <p className="text-sm text-paper/75">{note.body}</p>
-            <p className="mt-1 text-xs text-paper/45">{formatDateTime(note.createdAt)}</p>
+            <p className="mt-1 text-xs text-paper/45">{formatStamp(note.createdAt)}</p>
           </Link>
         ))}
       </div>

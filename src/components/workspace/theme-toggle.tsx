@@ -1,32 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useStored } from "@/lib/use-stored";
 
 export function ThemeToggle() {
-  const [dark, setDark] = useState(true);
+  const [saved, save] = useStored("apblitz-workspace-theme");
+  const dark = saved !== "light";
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("apblitz-workspace-theme");
-    const nextDark = saved !== "light";
-    setDark(nextDark);
     const root = document.getElementById("workspace-root");
-    if (!root) return;
-    root.classList.toggle("ws-dark", nextDark);
-    root.classList.toggle("ws-light", !nextDark);
-  }, []);
-
-  function toggle() {
-    const nextDark = !dark;
-    setDark(nextDark);
-    window.localStorage.setItem("apblitz-workspace-theme", nextDark ? "dark" : "light");
-    const root = document.getElementById("workspace-root");
-    if (!root) return;
-    root.classList.toggle("ws-dark", nextDark);
-    root.classList.toggle("ws-light", !nextDark);
-  }
+    root?.classList.toggle("ws-dark", dark);
+    root?.classList.toggle("ws-light", !dark);
+  }, [dark]);
 
   return (
-    <button type="button" onClick={toggle} className="rounded-full border border-white/15 px-3.5 py-2">
+    <button type="button" onClick={() => save(dark ? "light" : "dark")} className="rounded-full border border-white/15 px-3.5 py-2">
       {dark ? "Light mode" : "Dark mode"}
     </button>
   );

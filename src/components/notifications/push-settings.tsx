@@ -93,16 +93,16 @@ export function PushSettings({
     <section className="rounded-3xl border border-white/10 bg-black/40 p-5 text-paper">
       <h2 className="font-display text-2xl">Phone notifications</h2>
       <p className="mt-2 text-sm text-paper/70">
-        AP Blitz can send web push when this site is installed or open in a supported browser.
-        On iPhone, add AP Blitz to your Home Screen and open the installed app. Safari tabs on iOS do not receive web push.
+        Get alerts on your phone, even when the site is closed. On an iPhone, tap Share, then Add to Home Screen, and turn them on
+        from that app.
       </p>
       {!configured ? (
         <p className="mt-3 rounded-2xl bg-coral/15 px-3 py-2 text-sm text-coral">
-          Server push is not fully configured. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, and VAPID_SUBJECT. Until then, in-app notifications still work and nothing is sent to a phone.
+          Phone alerts aren&apos;t switched on for AP Blitz yet. You&apos;ll still see everything on this page.
         </p>
       ) : null}
-      {!supported ? <p className="mt-3 text-sm text-paper/70">This browser cannot subscribe to push.</p> : null}
-      <p className="mt-3 text-sm">{subscribed ? "This account has a saved push subscription." : "No push subscription is saved yet."}</p>
+      {!supported ? <p className="mt-3 text-sm text-paper/70">This browser can&apos;t get phone alerts.</p> : null}
+      <p className="mt-3 text-sm">{subscribed ? "Alerts are on for your account." : "Alerts are off."}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={enable} disabled={busy} className="rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink">
           {busy ? "Working…" : "Enable notifications"}

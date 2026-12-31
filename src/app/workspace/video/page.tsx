@@ -1,3 +1,4 @@
+import { formatStampDay } from "@/lib/eastern";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isFounder, onTeam, requireUser } from "@/lib/auth";
@@ -28,7 +29,7 @@ export default async function VideoWorkspace() {
             <h2 className="font-display text-2xl">{v.contentItem.title}</h2>
             <p className="text-sm text-ink/50">
               {v.contentItem.apSubject} {v.contentItem.apUnit} · assigned{" "}
-              {v.assignedAt ? formatDate(v.assignedAt) : "—"}
+              {v.assignedAt ? formatStampDay(v.assignedAt) : "—"}
               {v.contentItem.deadline ? ` · due ${formatDate(v.contentItem.deadline)}` : ""}
             </p>
             {v.contentItem.notes ? <p className="mt-2 text-sm">{v.contentItem.notes}</p> : null}
