@@ -22,7 +22,7 @@ export default async function VideoWorkspace() {
       <div className="mt-6 space-y-4">
         {videos.map((v) => (
           <article key={v.id} className="rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-xs uppercase text-ink/40">
+            <p className="text-xs text-ink/40">
               {v.contentItem.contentId} · {v.creatorStatus}
             </p>
             <h2 className="font-display text-2xl">{v.contentItem.title}</h2>
@@ -33,7 +33,7 @@ export default async function VideoWorkspace() {
             </p>
             {v.contentItem.notes ? <p className="mt-2 text-sm">{v.contentItem.notes}</p> : null}
             {v.contentItem.script ? (
-              <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-[#f7f3eb] p-4 text-sm">
+              <pre className="mt-4 whitespace-pre-wrap rounded-2xl bg-[#f3f3f1] p-4 text-sm">
                 {v.contentItem.script.body}
               </pre>
             ) : null}

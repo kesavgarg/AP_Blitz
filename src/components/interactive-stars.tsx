@@ -14,6 +14,16 @@ const STIFF = 190; // spring strength: higher snaps in faster, like a magnet
 const DAMP = 13; // below 2·√STIFF, so stars overshoot a touch and wobble like water
 const DRAG = 0.03; // how much the cursor's motion sweeps nearby stars along
 
+// A few stars are the torn-paper ones from the logo's background (public/stars-paper.webp).
+const PAPER_CELL = 68;
+const PAPER_KINDS = 6;
+const PAPER_ODDS = 0.055;
+/** A steady 0 to 1 for each star, different in every tile, so the paper stars never line up in a grid. */
+function chance(n: number, tx: number, ty: number) {
+  const v = Math.sin(n * 12.9898 + tx * 78.233 + (ty + 1) * 50.6606) * 43758.5453;
+  return v - Math.floor(v);
+}
+
 /** Finds the star background on the page and makes its stars react to the cursor. */
 export function InteractiveStars() {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -45,6 +55,10 @@ function StarCanvas({ host }: { host: HTMLElement }) {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     const offsets = new Map<number, { x: number; y: number; vx: number; vy: number }>();
     const pointer = { x: -1e4, y: -1e4, vx: 0, vy: 0, on: false, t: 0 };
+    const faint = host.dataset.stars === "faint"; // working pages keep the stars quiet behind small text
+    const paper = new Image();
+    paper.onload = () => schedule();
+    paper.src = "/stars-paper.webp";
     let lastFrame = 0;
     let raf = 0;
     let w = 0;
@@ -123,6 +137,18 @@ function StarCanvas({ host }: { host: HTMLElement }) {
               y += o.y;
             }
             ctx.globalAlpha = STARS[i + 3];
+            const luck = chance(i / 4, tx, ty);
+            if (luck < PAPER_ODDS && paper.complete && paper.naturalWidth) {
+              const n = Math.floor((luck / PAPER_ODDS) * 997);
+              const size = 20 + (n % 7) * 2.5;
+              ctx.save();
+              ctx.globalAlpha = (0.4 + (n % 4) * 0.12) * (faint ? 0.35 : 1);
+              ctx.translate(x, y);
+              ctx.rotate(n * 1.7 + (o ? (o.x + o.y) * 0.03 : 0));
+              ctx.drawImage(paper, (n % PAPER_KINDS) * PAPER_CELL, 0, PAPER_CELL, PAPER_CELL, -size / 2, -size / 2, size, size);
+              ctx.restore();
+              continue;
+            }
             ctx.beginPath();
             ctx.arc(x, y, STARS[i + 2] * SCALE, 0, Math.PI * 2);
             ctx.fillStyle = "#fff";

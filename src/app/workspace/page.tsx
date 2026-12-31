@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { formatDateTime } from "@/lib/utils";
 import { workspaceForTeam } from "@/lib/rbac";
 import { isEducationalVideoTaker, isOneTimeMember, isPromotionalMember } from "@/lib/one-time";
-import { shortTitle, unitLabel } from "@/lib/script-order";
+import { fullTitle } from "@/lib/script-order";
 import { VelourButton } from "@/components/ui/velour-button";
 
 export const metadata = { title: "Workspace" };
@@ -51,7 +51,7 @@ export default async function WorkspaceHome() {
   // One clear next step, picked from what this person does.
   const step = nextScript
     ? {
-        title: `Record ${unitLabel(nextScript)} ${shortTitle(nextScript)}`,
+        title: `Record ${fullTitle(nextScript)}`,
         body:
           accepted.length > 1
             ? `You accepted this one first. ${accepted.length - 1} more after it.`
@@ -90,8 +90,8 @@ export default async function WorkspaceHome() {
             };
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">Hey {user.firstName}.</h1>
+    <div data-stagger className="mx-auto max-w-5xl">
+      <h1 className="font-display text-[2.05rem] leading-[1.05] text-ink md:text-5xl">Hey {user.firstName}.</h1>
 
       <section className="glass mt-7 flex flex-wrap items-center justify-between gap-6 rounded-[2.2rem] p-7 md:p-10">
         <div className="min-w-0 max-w-xl">
@@ -122,7 +122,7 @@ export default async function WorkspaceHome() {
                 <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-ink/70">{item.body}</p>
               </article>
             ))}
-            {!announcements.length ? <p className="py-4 text-ink/60">Nothing new. Check the group chat too.</p> : null}
+            {!announcements.length ? <p className="py-4 text-ink/60">Nothing new. Check the Messages group chat too.</p> : null}
           </div>
         </section>
         {!founder ? (

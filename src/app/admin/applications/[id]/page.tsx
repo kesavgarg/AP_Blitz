@@ -211,7 +211,7 @@ export default async function ApplicationDetail({
 function Section({ t, b }: { t: string; b: string }) {
   return (
     <div className="mt-5">
-      <p className="text-xs uppercase tracking-wider text-paper/40">{t}</p>
+      <p className="text-xs text-paper/40">{t}</p>
       <p className="mt-1 whitespace-pre-wrap text-sm">{b}</p>
     </div>
   );

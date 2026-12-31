@@ -79,7 +79,7 @@ export default async function CalendarPage({
         </p>
       ) : null}
       {error ? (
-        <p className="mb-4 rounded-2xl border border-coral/40 bg-coral/15 px-4 py-3 text-sm text-[#f6f1e8]">
+        <p className="mb-4 rounded-2xl border border-coral/40 bg-coral/15 px-4 py-3 text-sm text-[#f5f5f3]">
           {error}
         </p>
       ) : null}
@@ -162,7 +162,7 @@ export default async function CalendarPage({
       <div className="mt-6 overflow-x-auto rounded-3xl bg-white p-4 shadow-sm">
         <div className="grid min-w-[720px] grid-cols-7 gap-2">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-            <p key={d} className="px-2 text-xs font-semibold uppercase text-ink/40">
+            <p key={d} className="px-2 text-xs font-semibold text-ink/40">
               {d}
             </p>
           ))}

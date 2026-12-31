@@ -10,7 +10,12 @@ import { cn } from "@/lib/utils";
 
 const VelourBolster = dynamic(() => import("@/components/fx/velour-bolster"), { ssr: false });
 
-const FABRIC = { ember: "#d9531f", rose: "#c93468" };
+const FABRIC = { ember: "#ff8a3d", rose: "#ff5f93" };
+// Soft folds lit from the front. Deep folds and side light turn the orange brown.
+const CLOTH = {
+  hem: 5, nap: 45, fuzz: 0.45, glow: 0, pile: 45, sheen: 100, spotX: -2, spotY: -26.7,
+  cutoff: 96, shadow: 12, spotSize: 46, wrinkles: 24, lightAngle: 35, lightHeight: 78,
+};
 
 /**
  * The plush velour button in AP Blitz colours.
@@ -85,7 +90,8 @@ export function VelourButton({
           onReady={setReady}
           background="transparent"
           fabric={FABRIC[tone]}
-          textColor="#fff4e6"
+          advanced={CLOTH}
+          textColor="#170a03"
           buttonWidth={width / k}
           buttonHeight={172}
           font={{ fontFamily: displayFont.style.fontFamily, fontWeight: 800, fontSize: 56 }}

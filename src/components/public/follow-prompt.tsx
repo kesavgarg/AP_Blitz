@@ -31,8 +31,7 @@ export function FollowPrompt({ instagramUrl }: { instagramUrl?: string }) {
   return (
     <div className="fixed inset-0 z-50 grid place-items-end bg-black/70 p-4 sm:place-items-center">
       <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="popup-in w-full max-w-md rounded-[1.8rem] border border-white/10 bg-[#111] p-6 text-paper">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-volt">AP Blitz</p>
-        <h2 id={titleId} className="mt-3 font-display text-4xl leading-[0.95]">Do you follow AP Blitz?</h2>
+        <h2 id={titleId} className="font-display text-4xl leading-[0.95]">Do you follow AP Blitz?</h2>
         <p className="mt-3 text-sm text-paper/75">On Instagram. That is where the new videos show up.</p>
         <div className="mt-6 flex flex-col gap-2">
           <button

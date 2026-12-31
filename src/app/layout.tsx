@@ -3,6 +3,8 @@ import "./globals.css";
 import { HapticRoot } from "@/components/haptic-root";
 import { PwaRegister } from "@/components/pwa-register";
 import { InteractiveStars } from "@/components/interactive-stars";
+import { LiquidGlass } from "@/components/fx/liquid-glass";
+import { SiteMotion } from "@/components/fx/site-motion";
 import { bodyFont, displayFont, wordmarkFont } from "@/lib/fonts";
 
 const siteUrl = process.env.APP_URL?.trim() || "https://www.apblitz.com";
@@ -35,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#070506",
+  themeColor: "#0b0b0d",
   viewportFit: "cover",
 };
 
@@ -47,6 +49,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <PwaRegister />
         {children}
         <InteractiveStars />
+        <LiquidGlass />
+        <SiteMotion />
       </body>
     </html>
   );

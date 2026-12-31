@@ -16,7 +16,7 @@ export default async function SendVideoPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-volt">Step 3</p>
+      <p className="text-xs font-semibold text-volt">Step 3</p>
       <h1 className="mt-2 font-display text-4xl text-ink">Send the video to Kesav</h1>
       <p className="mt-4 text-sm text-ink/80">
         Record the one you picked. Then send the file to Kesav at{" "}

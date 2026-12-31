@@ -37,7 +37,7 @@ export default async function ContentDetail({
 
   return (
     <div>
-      <p className="text-xs uppercase text-ink/40">{item.contentId}</p>
+      <p className="text-xs text-ink/40">{item.contentId}</p>
       <h1 className="font-display text-4xl">{item.title}</h1>
       <p className="text-sm text-ink/50">
         {item.apSubject} {item.apUnit} · {CONTENT_STATUS_LABELS[item.status]} · owner{" "}

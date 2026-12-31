@@ -23,7 +23,7 @@ export default async function ClassesPage() {
           return (
             <article key={subject.id} className="overflow-hidden rounded-[1.6rem] border border-white/10">
               <Link href={`/videos/${subject.slug}`} className="block p-5" style={{ backgroundColor: subject.color, color: subject.ink }}>
-                <p className="text-xs font-bold uppercase tracking-wide opacity-70">{subject.videoCount} videos</p>
+                <p className="text-xs font-bold opacity-70">{subject.videoCount} videos</p>
                 <h2 className="mt-2 font-display text-2xl leading-tight">{subject.name}</h2>
               </Link>
               <form action={toggleClassAction} className="bg-black/40 p-3">

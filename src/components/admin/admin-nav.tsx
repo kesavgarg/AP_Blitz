@@ -19,7 +19,7 @@ export function AdminNav({ links }: { links: { href: string; label: string; badg
 
   return (
     <div className="sticky top-0 z-30 px-3 pt-3">
-      <div className="glass mx-auto flex max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-2">
+      <div className="glass liquid header-tighten mx-auto flex max-w-6xl items-center gap-2 rounded-full py-1.5 pl-2 pr-2">
         <BrandMark size="xs" href="/admin" />
         <nav ref={navRef} aria-label="Admin" className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto [scrollbar-width:none]">
           {links.map((link) => {

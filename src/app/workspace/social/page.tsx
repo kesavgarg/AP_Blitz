@@ -45,7 +45,7 @@ export default async function SocialWorkspace() {
       <div className="space-y-3">
         {ideas.map((idea) => (
           <article key={idea.id} className="rounded-3xl bg-white p-5 shadow-sm">
-            <p className="text-xs uppercase text-ink/40">{idea.status} · {idea.contentItem.contentId}</p>
+            <p className="text-xs text-ink/40">{idea.status} · {idea.contentItem.contentId}</p>
             <h2 className="font-display text-xl">{idea.ideaTitle}</h2>
             <p className="text-sm text-ink/60">{idea.platform}</p>
             <p className="mt-2 text-sm">{idea.description}</p>

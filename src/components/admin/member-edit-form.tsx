@@ -76,10 +76,6 @@ export function MemberEditForm({ member }: { member: EditableMember }) {
         Bio / notes
         <textarea name="bio" defaultValue={member.bio ?? ""} rows={2} className={field} />
       </label>
-      <label className="text-xs text-paper/60 sm:col-span-2">
-        New password <span className="text-paper/40">(leave blank to keep theirs)</span>
-        <input name="password" type="text" minLength={8} autoComplete="off" className={field} />
-      </label>
       <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
         <SubmitButton className="rounded-full bg-volt px-4 py-2 text-sm font-semibold text-ink" pendingLabel="Saving…">
           Save details

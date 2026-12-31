@@ -4,7 +4,7 @@ import { isFounder, requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { finishAcceptedScript, returnAcceptedScript, submitRawVideo } from "@/actions/content";
-import { shortTitle, unitLabel } from "@/lib/script-order";
+import { shortTitle, unitLabel, unitOf } from "@/lib/script-order";
 import { ScriptBody } from "@/components/workspace/script-body";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -46,7 +46,7 @@ export default async function AcceptedScriptsPage({ searchParams }: { searchPara
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">
+      <h1 className="font-display text-[2.05rem] leading-[1.05] text-ink md:text-5xl">
         {founder ? "Accepted scripts" : "Record these"}
       </h1>
       <p className="mt-3 max-w-2xl text-lg text-ink/70">
@@ -84,7 +84,8 @@ export default async function AcceptedScriptsPage({ searchParams }: { searchPara
               <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <span className="min-w-0">
                   <span className="font-display text-2xl font-bold leading-tight text-ink md:text-3xl">
-                    <span className="text-volt">{script ? unitLabel(script) : item.apUnit}</span> {script ? shortTitle(script) : item.title}
+                    {script && unitOf(script) ? <span className="text-volt">{unitLabel(script)} </span> : null}
+                    {script ? shortTitle(script) : item.title}
                   </span>
                   <span className="mt-1 block text-sm text-ink/60">
                     {[item.apSubject, founder && video.creatorId ? (creatorName.get(video.creatorId) ?? "A video maker") : null]

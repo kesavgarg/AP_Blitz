@@ -69,9 +69,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <SilkBackdrop />
         <div className="relative mx-auto flex min-h-[calc(100svh-1rem)] max-w-6xl flex-col justify-center px-4 pb-16 pt-6">
           <h1 className="sr-only">AP Blitz: AP review videos made by students, for students</h1>
-          <HeroWordmark />
-          <div className="mt-4 grid items-end gap-8 md:grid-cols-[1.2fr_1fr]">
-            <p className="font-display text-3xl font-semibold leading-[1.08] text-paper md:text-[2.7rem]">
+          <div className="scroll-away">
+            <HeroWordmark />
+          </div>
+          <div data-stagger className="scroll-lag mt-8 grid items-end gap-8 md:grid-cols-[1.2fr_1fr]">
+            <p className="font-display text-[1.7rem] font-bold leading-[1.12] text-paper md:text-[2.25rem]">
               The hard parts of your AP classes, explained by students who just took them.
             </p>
             <div className="md:justify-self-end">
@@ -94,7 +96,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       {videos.length ? (
         <section id="examples" className="scroll-mt-16 mx-auto max-w-6xl px-4 py-20">
-          <h2 className="max-w-2xl font-display text-4xl leading-[1.02] md:text-6xl">What we post</h2>
+          <h2 className="scroll-slide max-w-2xl font-display text-[2.05rem] leading-[1.05] md:text-5xl">What we post</h2>
           <p className="mt-3 max-w-lg text-paper/65">Scroll or drag the reel. Tap any card to play it here.</p>
           <div className="mt-6">
             <VideoGallery videos={videos} />
@@ -104,13 +106,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <section className="mx-auto max-w-6xl px-4 py-20">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="font-display text-4xl leading-[1.02] md:text-6xl">Pick your class</h2>
+          <h2 className="scroll-slide font-display text-[2.05rem] leading-[1.05] md:text-5xl">Pick your class</h2>
           <Link href="/videos" className="glass rounded-full px-5 py-2.5 text-sm font-semibold">
             See the full library
           </Link>
         </div>
         {offered.length ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div data-stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {offered.slice(0, 6).map((subject) => (
               <SubjectCard
                 key={subject.id}
@@ -130,7 +132,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </section>
 
       <section id="video" className="mx-auto max-w-6xl px-4 pb-24 pt-8">
-        <div className="glass grid items-center gap-8 rounded-[2.2rem] p-4 md:p-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="scroll-grow glass grid items-center gap-8 rounded-[2.2rem] p-4 md:p-6 lg:grid-cols-[1.15fr_0.85fr]">
           <VideoEmbed url={settings.founderVideoUrl} type={settings.founderVideoType} />
           <div className="px-2 pb-4 lg:pr-6">
             <h2 className="font-display text-4xl leading-[1.02]">Meet {settings.founderName}</h2>

@@ -4,7 +4,7 @@ import { isFounder, requireTeam } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isEducationalVideoTaker } from "@/lib/one-time";
 import { acceptPublishedScript } from "@/actions/content";
-import { groupBySubject, shortTitle, unitLabel } from "@/lib/script-order";
+import { groupBySubject, shortTitle, unitLabel, unitOf } from "@/lib/script-order";
 import { LiveRefresh } from "@/components/workspace/live-refresh";
 import { ScriptBody } from "@/components/workspace/script-body";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -45,7 +45,7 @@ export default async function OpenScriptsPage({
   return (
     <div className="mx-auto max-w-5xl">
       <LiveRefresh />
-      <h1 className="font-display text-4xl leading-[1.02] text-ink md:text-6xl">
+      <h1 className="font-display text-[2.05rem] leading-[1.05] text-ink md:text-5xl">
         Pick the <span className="text-volt">first one</span> and accept it.
       </h1>
       <p className="mt-3 max-w-2xl text-lg text-ink/70">
@@ -63,7 +63,7 @@ export default async function OpenScriptsPage({
       ) : null}
 
       {groups.length ? (
-        <nav aria-label="Subjects" className="mt-7 flex flex-wrap gap-2">
+        <nav data-stagger aria-label="Subjects" className="mt-7 flex flex-wrap gap-2">
           {groups.map((group) => {
             const active = group === current;
             return (
@@ -74,7 +74,7 @@ export default async function OpenScriptsPage({
                 scroll={false}
                 className={cn(
                   "rounded-full px-4 py-2 text-sm font-semibold",
-                  active ? "bg-volt text-[#1a0d07]" : "bg-white text-ink/75",
+                  active ? "bg-volt text-[#170a03]" : "bg-white text-ink/75",
                 )}
               >
                 {group.subject.replace(/^AP /, "")}
@@ -95,7 +95,8 @@ export default async function OpenScriptsPage({
             <div className="min-w-0">
               <p className="text-ink/60">Record this one next</p>
               <h2 className="mt-1 font-display text-3xl leading-tight text-ink md:text-4xl">
-                <span className="text-volt">{unitLabel(next)}</span> {shortTitle(next)}
+                {unitOf(next) ? <span className="text-volt">{unitLabel(next)} </span> : null}
+                {shortTitle(next)}
               </h2>
             </div>
             {taker ? (
@@ -119,7 +120,7 @@ export default async function OpenScriptsPage({
         <section className="mt-9">
           <h2 className="font-display text-2xl text-ink">Later in {current.subject.replace(/^AP /, "")}</h2>
           <p className="mt-1 text-sm text-ink/60">These come after the one above. Leave them until it&apos;s taken.</p>
-          <div className="mt-3 divide-y divide-black/10 rounded-3xl bg-white px-5">
+          <div data-stagger className="mt-3 divide-y divide-black/10 rounded-3xl bg-white px-5">
             {later.map((script) => (
               <details key={script.id} className="group py-1">
                 <summary className="flex cursor-pointer items-center gap-4 py-3">

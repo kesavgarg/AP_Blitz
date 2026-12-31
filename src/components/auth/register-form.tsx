@@ -27,7 +27,7 @@ export function RegisterForm({ instagramUrl }: { instagramUrl?: string }) {
         <input name="confirm" type="password" required className="mt-1 w-full rounded-2xl border border-white/15 bg-black/40 px-4 py-3.5 text-base" />
       </label>
       <fieldset className="rounded-2xl border border-volt/40 bg-volt/10 p-4">
-        <legend className="px-1 text-xs font-bold uppercase tracking-[0.16em] text-volt">Follow AP Blitz on Instagram</legend>
+        <legend className="px-1 text-xs font-bold text-volt">Follow AP Blitz on Instagram</legend>
         <p className="mt-2 text-sm">Do you follow AP Blitz on Instagram?</p>
         {instagramUrl ? (
           <a

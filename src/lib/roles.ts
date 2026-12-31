@@ -62,7 +62,7 @@ export const ROLES: RoleContent[] = [
     expectations: [
       "Record on time once a script is assigned",
       "Flag issues early if a script doesn't feel filmable",
-      "Upload source footage in the workspace — don't just drop it in the group chat",
+      "Upload source footage in the workspace — don't just drop it in the Messages group chat",
     ],
     examples: [
       "Film a 45-second APUSH DBQ hook using this week's approved script",

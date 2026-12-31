@@ -30,10 +30,10 @@ export default async function RequestsPage() {
         <div className="mt-4 space-y-3">
           {mine.map((request) => (
             <article key={request.id} className="rounded-3xl border border-white/10 p-4">
-              <p className="text-xs font-bold uppercase tracking-wide" style={{ color: request.subject.color }}>{request.subject.name}</p>
+              <p className="text-xs font-bold" style={{ color: request.subject.color }}>{request.subject.name}</p>
               <h3 className="mt-1 font-display text-xl">{request.unit}</h3>
               <p className="mt-2 text-sm text-paper/75">{request.prompt}</p>
-              <p className="mt-2 text-xs uppercase tracking-wide text-paper/50">{request.status}</p>
+              <p className="mt-2 text-xs text-paper/50">{request.status}</p>
               {request.video ? <Link href={`/videos/watch/${request.video.id}`} className="mt-2 inline-block text-sm text-volt">Watch the video</Link> : null}
             </article>
           ))}

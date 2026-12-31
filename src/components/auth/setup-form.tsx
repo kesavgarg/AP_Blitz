@@ -12,7 +12,7 @@ export function SetupForm({ token }: { token: string }) {
     <form action={action} className="space-y-4">
       <input type="hidden" name="token" value={token} />
       {state?.error ? (
-        <p className="rounded-2xl border border-coral/40 bg-coral/10 px-4 py-3 text-sm text-coral">
+        <p className="rounded-2xl border border-coral/60 bg-coral/20 px-4 py-3 text-sm text-paper">
           {state.error}
         </p>
       ) : null}

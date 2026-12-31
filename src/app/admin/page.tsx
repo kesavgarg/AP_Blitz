@@ -2,7 +2,7 @@ import Link from "next/link";
 import { isFounder, requireAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getRoleByKey } from "@/lib/roles";
-import { unitLabel, shortTitle } from "@/lib/script-order";
+import { shortTitle, unitLabel, unitOf } from "@/lib/script-order";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -43,13 +43,13 @@ export default async function AdminHome() {
 
   return (
     <div>
-      <h1 className="font-display text-4xl leading-[1.02] md:text-6xl">
+      <h1 className="font-display text-[2.05rem] leading-[1.05] md:text-5xl">
         {waitingCount
           ? `${waitingCount} ${waitingCount === 1 ? "person is" : "people are"} waiting on you.`
           : `All caught up, ${user.firstName}.`}
       </h1>
 
-      <div className="mt-9 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <div data-stagger className="mt-9 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <section className="glass rounded-[2rem] p-6 md:p-8">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="font-display text-2xl">New applications</h2>
@@ -87,7 +87,8 @@ export default async function AdminHome() {
               return (
                 <div key={video.id} className="py-4">
                   <p className="font-semibold">
-                    <span className="text-volt">{unitLabel(script)}</span> {shortTitle(script)}
+                    {unitOf(script) ? <span className="text-volt">{unitLabel(script)} </span> : null}
+                    {shortTitle(script)}
                   </p>
                   <p className="text-sm text-paper/60">
                     {makerName.get(video.creatorId!) ?? "A video maker"}
@@ -106,7 +107,7 @@ export default async function AdminHome() {
         </section>
       </div>
 
-      <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-7">
+      <dl data-stagger className="mt-10 grid grid-cols-3 gap-4 border-t border-white/10 pt-7">
         <Stat n={members} label="On the team" href={teamHref} />
         <Stat n={oneTimers} label="Making one video" href={teamHref} />
         <Stat n={blitzers} label="Student accounts" href={teamHref} />

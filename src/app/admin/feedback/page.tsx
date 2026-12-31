@@ -53,7 +53,7 @@ export default async function AdminInboxPage({ searchParams }: { searchParams: P
               aria-current={show === tab.key ? "page" : undefined}
               className={cn(
                 "rounded-full px-4 py-2 text-sm font-semibold",
-                show === tab.key ? "bg-volt text-[#1a0d07]" : "text-paper/70",
+                show === tab.key ? "bg-volt text-[#170a03]" : "text-paper/70",
               )}
             >
               {tab.label} <span className="opacity-60">{tab.n}</span>

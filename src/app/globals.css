@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #070506;
-  --ink-2: #0d0a0b;
-  --navy: rgba(26, 20, 22, 0.72);
+  --ink: #0b0b0d;
+  --ink-2: #111114;
+  --navy: rgba(26, 26, 30, 0.74);
   --line: rgba(255, 255, 255, 0.1);
-  --paper: #f4efe6;
-  --paper-2: #fffaf2;
-  --muted: #9aa3b5;
-  --volt: #ff8f4a;
+  --paper: #f7f7f5;
+  --paper-2: #ffffff;
+  --muted: #a3a3aa;
+  --volt: #ff914d;
   --rose: #ff6f9f;
   --cyan: #3ee0ff;
   --coral: #ff6b5a;
   --violet: #a78bfa;
+  /* The speckled black paper behind the logo, darkened so text sits on it easily. */
+  --felt: linear-gradient(rgba(9, 9, 11, 0.42), rgba(9, 9, 11, 0.42)), url("/felt.webp");
 }
 
 @theme inline {
@@ -28,14 +30,14 @@
   --color-cyan: var(--cyan);
   --color-coral: var(--coral);
   --color-violet: var(--violet);
-  --font-sans: var(--font-geist);
-  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-instrument);
+  --font-display: var(--font-archivo);
 
 }
 
 html,
 body {
-  background-color: #070506;
+  background-color: #0b0b0d;
   color: var(--paper);
 }
 
@@ -48,18 +50,21 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
-  letter-spacing: -0.028em;
+  font-stretch: 114%;
+  letter-spacing: -0.022em;
 }
 
 h1,
 h2,
 h3 {
-  font-weight: 700;
+  font-weight: 750;
   text-wrap: balance;
 }
 
 h1 {
-  letter-spacing: -0.04em;
+  font-stretch: 121%;
+  font-weight: 820;
+  letter-spacing: -0.032em;
 }
 
 p {
@@ -67,8 +72,8 @@ p {
 }
 
 ::selection {
-  background: #ff8f4a;
-  color: #1a0d07;
+  background: #ff914d;
+  color: #170a03;
 }
 
 :where(a, button, summary, input, select, textarea, [role="button"]):focus-visible {
@@ -77,16 +82,15 @@ p {
 }
 
 .mesh {
-  background-color: #070506;
-  background-image: url("/stars.svg");
-  background-size: 560px 560px;
-  background-repeat: repeat;
-  background-position: 0 0;
+  background-color: #0b0b0d;
+  background-image: url("/stars.svg"), var(--felt);
+  background-size: 560px 560px, 200px 200px;
 }
 
 /* Once InteractiveStars draws the stars on a canvas, the tile image steps aside. */
 .mesh.stars-live {
-  background-image: none;
+  background-image: var(--felt);
+  background-size: 200px 200px;
   position: relative;
   isolation: isolate;
 }
@@ -127,7 +131,7 @@ summary,
   }
   :is(button, a).bg-volt:not(:disabled):hover {
     background-color: #ffa368;
-    box-shadow: 0 10px 34px -10px rgba(255, 122, 80, 0.75);
+    box-shadow: 0 10px 34px -10px rgba(255, 145, 77, 0.7);
   }
 }
 a:active,
@@ -155,16 +159,6 @@ button:disabled,
   scrollbar-width: none;
 }
 
-@keyframes floaty {
-  0%,
-  100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-.floaty {
-  animation: floaty 8s ease-in-out infinite;
-}
-
 @keyframes popup-in {
   from { opacity: 0; transform: translateY(16px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -175,7 +169,6 @@ button:disabled,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .floaty,
   .popup-in {
     animation: none;
   }
@@ -183,24 +176,23 @@ button:disabled,
 
 #workspace-root.ws-dark {
   background:
-    radial-gradient(60rem 36rem at 88% -12%, rgba(255, 122, 80, 0.17), transparent 62%),
-    radial-gradient(48rem 34rem at 14% 108%, rgba(255, 95, 150, 0.12), transparent 60%),
-    #0a0708;
+    radial-gradient(60rem 36rem at 88% -12%, rgba(255, 145, 77, 0.1), transparent 62%),
+    #0b0b0d;
   background-attachment: fixed;
 }
 #workspace-root.ws-dark .bg-white {
-  background: linear-gradient(180deg, rgba(255, 246, 238, 0.085), rgba(255, 246, 238, 0.045)) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.045)) !important;
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.09),
     inset 0 0 0 1px rgba(255, 255, 255, 0.055);
-  color: #f6f1e8;
+  color: #f5f5f3;
 }
 #workspace-root.ws-dark .text-ink,
 #workspace-root.ws-dark .text-ink\/80,
 #workspace-root.ws-dark .text-ink\/70,
 #workspace-root.ws-dark [class~="text-ink"],
 #workspace-root.ws-dark [class*="text-ink/"] {
-  color: #f6f1e8 !important;
+  color: #f5f5f3 !important;
 }
 #workspace-root.ws-dark :is(a, button).bg-volt,
 #workspace-root.ws-dark :is(a, button).bg-volt[class*="text-ink"] {
@@ -211,7 +203,7 @@ button:disabled,
 #workspace-root.ws-dark .text-ink\/45,
 #workspace-root.ws-dark .text-ink\/40,
 #workspace-root.ws-dark .text-ink\/30 {
-  color: rgba(246, 241, 232, 0.72) !important;
+  color: rgba(245, 245, 243, 0.72) !important;
 }
 #workspace-root.ws-dark .border-black\/10,
 #workspace-root.ws-dark .border-black\/5 {
@@ -229,27 +221,27 @@ button:disabled,
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 #workspace-root.ws-dark .bg-ink.text-paper {
-  color: #f6f1e8 !important;
+  color: #f5f5f3 !important;
 }
 #workspace-root.ws-dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="hidden"]),
 #workspace-root.ws-dark textarea,
 #workspace-root.ws-dark select {
-  background-color: rgba(8, 5, 6, 0.55);
-  color: #f6f1e8;
+  background-color: rgba(6, 6, 8, 0.55);
+  color: #f5f5f3;
   border-color: rgba(255, 255, 255, 0.16);
   color-scheme: dark;
 }
 #workspace-root.ws-dark input::placeholder,
 #workspace-root.ws-dark textarea::placeholder {
-  color: rgba(246, 241, 232, 0.5);
+  color: rgba(245, 245, 243, 0.5);
 }
 #workspace-root.ws-dark option {
-  background-color: #1a1416;
-  color: #f6f1e8;
+  background-color: #1a1a1e;
+  color: #f5f5f3;
 }
-#workspace-root.ws-dark [class*="bg-[#f7f3eb]"] {
+#workspace-root.ws-dark [class*="bg-[#f3f3f1]"] {
   background-color: #2a2a32 !important;
-  color: #f6f1e8 !important;
+  color: #f5f5f3 !important;
 }
 #workspace-root.ws-dark .bg-emerald-50,
 #workspace-root.ws-dark .bg-emerald-100,
@@ -267,7 +259,7 @@ button:disabled,
   color: #1a1a1a !important;
 }
 .cal-day {
-  background: #f7f3eb;
+  background: #f3f3f1;
   color: #111;
 }
 .cal-day-out {
@@ -276,11 +268,11 @@ button:disabled,
 }
 #workspace-root.ws-dark .cal-day {
   background: #2a2a32;
-  color: #f6f1e8;
+  color: #f5f5f3;
 }
 #workspace-root.ws-dark .cal-day-out {
   background: #141418;
-  color: rgba(246, 241, 232, 0.72);
+  color: rgba(245, 245, 243, 0.72);
   opacity: 1;
 }
 .cal-num {
@@ -288,24 +280,24 @@ button:disabled,
 }
 #workspace-root.ws-dark .cal-day .text-ink,
 #workspace-root.ws-dark .cal-num {
-  color: #f6f1e8 !important;
+  color: #f5f5f3 !important;
 }
 .mesh input[type="date"],
 .mesh input[type="datetime-local"],
 .mesh input[type="time"] {
   color-scheme: dark;
-  color: #f6f1e8;
-  background-color: #120d0f;
+  color: #f5f5f3;
+  background-color: #121215;
 }
 #workspace-root.ws-dark input[type="date"],
 #workspace-root.ws-dark input[type="datetime-local"],
 #workspace-root.ws-dark input[type="time"] {
   color-scheme: dark;
-  color: #f6f1e8;
-  background-color: #120d0f;
+  color: #f5f5f3;
+  background-color: #121215;
 }
 #workspace-root.ws-light {
-  background: #f3eee4 !important;
+  background: #f1f1ef !important;
   color: #111 !important;
 }
 #workspace-root.ws-light header,
@@ -323,7 +315,7 @@ button:disabled,
 /* ---------------------------------------------------------------- glass */
 
 .glass {
-  background: linear-gradient(160deg, rgba(255, 244, 236, 0.11), rgba(255, 244, 236, 0.035) 55%, rgba(255, 170, 140, 0.05));
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.035) 55%, rgba(255, 255, 255, 0.055));
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -333,7 +325,8 @@ button:disabled,
 }
 #workspace-root.ws-light .glass {
   background: rgba(255, 255, 255, 0.8);
-  color: #1a1214;
+  color: #161619;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 14px 34px -22px rgba(0, 0, 0, 0.22);
 }
 
 /* The velour button's plain-CSS sibling, for lists where a WebGL canvas per row would be too many. */
@@ -350,26 +343,23 @@ button:disabled,
   font-size: 0.92rem;
   line-height: 1.1;
   letter-spacing: -0.01em;
-  color: #fff4e8;
+  color: #170a03;
   background:
-    radial-gradient(120% 90% at 76% 8%, rgba(255, 214, 180, 0.5), transparent 46%),
-    linear-gradient(178deg, #f27a3c, #cf4a1d 78%, #a83312);
+    radial-gradient(7rem 4rem at var(--mx, 76%) var(--my, 0%), rgba(255, 236, 220, 0.75), transparent 70%),
+    linear-gradient(178deg, #ffa468, #ff914d 45%, #ff7f33);
   box-shadow:
-    inset 0 1px 1px rgba(255, 232, 212, 0.55),
-    inset 0 -5px 10px rgba(110, 24, 4, 0.5),
-    0 1px 0 #7d230a,
-    0 12px 26px -14px rgba(255, 100, 50, 0.9);
-  text-shadow: 0 1px 1px rgba(100, 24, 4, 0.55);
+    inset 0 1px 1px rgba(255, 244, 234, 0.8),
+    inset 0 -3px 7px rgba(232, 92, 14, 0.55),
+    0 12px 26px -16px rgba(0, 0, 0, 0.9);
 }
 .velour-rose {
   background:
-    radial-gradient(120% 90% at 76% 8%, rgba(255, 218, 230, 0.5), transparent 46%),
-    linear-gradient(178deg, #f0628f, #c62f66 78%, #95204b);
+    radial-gradient(7rem 4rem at var(--mx, 76%) var(--my, 0%), rgba(255, 232, 240, 0.7), transparent 70%),
+    linear-gradient(178deg, #ff8ab1, #ff6f9f 45%, #fb5589);
   box-shadow:
-    inset 0 1px 1px rgba(255, 226, 236, 0.55),
-    inset 0 -5px 10px rgba(96, 8, 40, 0.5),
-    0 1px 0 #6d1235,
-    0 12px 26px -14px rgba(255, 80, 140, 0.9);
+    inset 0 1px 1px rgba(255, 238, 244, 0.8),
+    inset 0 -3px 7px rgba(214, 38, 98, 0.5),
+    0 12px 26px -16px rgba(0, 0, 0, 0.9);
 }
 .velour:disabled {
   opacity: 0.6;
@@ -422,4 +412,132 @@ summary::-webkit-details-marker {
     animation-duration: 1ms;
     animation-delay: 0ms !important;
   }
+}
+
+/* ------------------------------------------------------ liquid glass */
+
+/* The light on the rim follows the cursor (SiteMotion sets --mx and --my). LiquidGlass bends what's behind `.liquid`. */
+.glass {
+  --rim: 1.5px;
+}
+.glass:not(.absolute, .fixed, .sticky) {
+  position: relative;
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--rim);
+  background:
+    radial-gradient(14rem 9rem at var(--mx, 18%) var(--my, -10%), rgba(255, 255, 255, 0.85), transparent 72%),
+    linear-gradient(150deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05) 38%, rgba(255, 255, 255, 0.04) 66%, rgba(255, 255, 255, 0.26));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+#workspace-root.ws-light .glass::before {
+  display: none;
+}
+
+/* ------------------------------------------------------------ motion */
+
+/* Staggered reveal: put data-stagger on a list. SiteMotion takes over for lists further down the page. */
+@keyframes stagger-in {
+  from { opacity: 0; transform: translateY(20px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-stagger] > * {
+    animation: stagger-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  [data-stagger] > :nth-child(2) { animation-delay: 55ms; }
+  [data-stagger] > :nth-child(3) { animation-delay: 110ms; }
+  [data-stagger] > :nth-child(4) { animation-delay: 165ms; }
+  [data-stagger] > :nth-child(5) { animation-delay: 220ms; }
+  [data-stagger] > :nth-child(6) { animation-delay: 275ms; }
+  [data-stagger] > :nth-child(7) { animation-delay: 330ms; }
+  [data-stagger] > :nth-child(n + 8) { animation-delay: 385ms; }
+
+  /* Scroll-linked: tied to the scroll position itself. Browsers without it show the finished state. */
+  @supports (animation-timeline: view()) {
+    @keyframes scroll-away {
+      to { opacity: 0; transform: translateY(16vh) scale(0.86); }
+    }
+    .scroll-away {
+      animation: scroll-away linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 85vh;
+    }
+    @keyframes scroll-lag {
+      to { transform: translateY(9vh); opacity: 0.1; }
+    }
+    .scroll-lag {
+      animation: scroll-lag linear both;
+      animation-timeline: scroll(root);
+      animation-range: 12vh 95vh;
+    }
+    /* A headline slides in with the scroll. Never clipped, so it reads fine wherever the page stops. */
+    @keyframes scroll-slide {
+      from { opacity: 0.2; transform: translateX(3.5rem); }
+      to { opacity: 1; transform: none; }
+    }
+    .scroll-slide {
+      animation: scroll-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 26%;
+    }
+    @keyframes scroll-grow {
+      from { transform: translateY(5rem) scale(0.88); }
+      to { transform: none; }
+    }
+    .scroll-grow {
+      animation: scroll-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 42%;
+    }
+    /* The header tightens once you leave the top. */
+    @keyframes header-tighten {
+      to { background-color: rgba(18, 18, 21, 0.78); transform: scale(0.97); }
+    }
+    .header-tighten {
+      animation: header-tighten linear both;
+      animation-timeline: scroll(root);
+      animation-range: 40px 340px;
+    }
+  }
+}
+
+/* Micro-interactions: the control stays put and something inside it answers. */
+:is(a, button, summary) :is(svg, .nudge) {
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, summary):hover .nudge { transform: translateX(4px); }
+  nav :is(a, button):hover svg { transform: scale(1.16) rotate(-5deg); }
+  .lift > :first-child { transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .lift:hover > :first-child { transform: translateY(-5px) rotate(-0.6deg); }
+}
+:where(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]) {
+  transition: border-color 160ms ease, box-shadow 200ms ease, background-color 160ms ease;
+}
+:where(input, textarea, select):not([type="checkbox"], [type="radio"], [type="file"]):focus {
+  border-color: var(--volt);
+  box-shadow: 0 0 0 4px rgba(255, 145, 77, 0.18);
+}
+:where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--volt);
+}
+@keyframes tick {
+  40% { transform: scale(1.35); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(input[type="checkbox"], input[type="radio"]):checked { animation: tick 260ms cubic-bezier(0.16, 1, 0.3, 1); }
+}
+html {
+  scrollbar-color: #45454c #0b0b0d;
+}
+.tabular-nums, table, time {
+  font-variant-numeric: tabular-nums;
 }

@@ -103,13 +103,13 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         : user.teams[0]?.name ?? "Member";
 
   return (
-    <div id="workspace-root" className="ws-dark flex min-h-screen bg-[#0a0708] text-[#f6f1e8]">
+    <div id="workspace-root" className="ws-dark flex min-h-screen bg-[#0b0b0d] text-[#f5f5f3]">
       <WorkspaceNav items={items} name={`${user.firstName} ${user.lastName}`} roleLabel={roleLabel} mobile={mobile} />
       <div className="flex min-w-0 flex-1 flex-col pb-28 md:pb-10">
         {user.viewingAs ? <ViewAsBanner name={`${user.firstName} ${user.lastName}`} /> : null}
         <header className="flex h-16 items-center justify-between gap-3 px-4 md:px-10">
           <Link href="/workspace" className="md:hidden" aria-label="Workspace home">
-            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={48} height={48} className="h-12 w-12 object-contain" />
+            <Image src="/logo-ap-blitz.png" alt="AP Blitz" width={48} height={48} className="h-12 w-12 rounded-full object-cover" />
           </Link>
           <div className="ml-auto flex items-center gap-2 text-sm">
             <ThemeToggle />

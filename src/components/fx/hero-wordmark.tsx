@@ -22,38 +22,43 @@ export function HeroWordmark() {
   }, []);
 
   return (
-    <div ref={boxRef} className="relative aspect-[1200/330] w-full" style={{ containerType: "inline-size" }}>
+    <div ref={boxRef} className="relative aspect-[1200/250] w-full" style={{ containerType: "inline-size" }}>
       {/* The same lettering in plain text, there from the first paint until the interactive one is drawn over it. */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 grid place-items-center whitespace-nowrap text-[#fff3e6]"
+        className="absolute inset-0 grid place-items-center whitespace-nowrap text-white"
         style={{
           fontFamily: wordmarkFont.style.fontFamily,
-          fontWeight: 800,
-          fontSize: `${(262 / 1200) * 100}cqw`,
+          fontWeight: 900,
+          fontSize: `${(186 / 1200) * 100}cqw`,
           lineHeight: 1,
-          letterSpacing: "-0.045em",
-          transform: "translateY(-2.4cqw)",
+          letterSpacing: "-0.02em",
+          textShadow: "0.017em 0.017em 0 #545459, 0.034em 0.034em 0 #545459, 0.05em 0.05em 0 #545459",
           visibility: drawn ? "hidden" : "visible",
         }}
       >
-        AP BLITZ
+        <span>
+          AP <span className="text-volt">BLITZ</span>
+        </span>
       </span>
       <VectorWordmark
         text="AP BLITZ"
+        accentWord="BLITZ"
+        accentWordColor="#ff9b5c"
+        accentWordShade="#ff8430"
         onDrawn={() => setDrawn(true)}
         background="transparent"
-        textColor="#fff3e6"
-        shade="#ff7a3c"
-        accent="rgba(255, 190, 160, 0.75)"
+        textColor="#ffffff"
+        shade="#dcdce0"
+        accent="rgba(255, 145, 77, 0.95)"
         reach={Math.round(width * 0.27)}
         speed={Math.max(14, Math.round(width * 0.036))}
         font={{
           fontFamily: wordmarkFont.style.fontFamily,
-          fontWeight: 800,
-          fontSize: "262px",
+          fontWeight: 900,
+          fontSize: "186px",
           lineHeight: "1em",
-          letterSpacing: "-0.045em",
+          letterSpacing: "-0.02em",
         }}
         style={{ minWidth: 0, minHeight: 0, position: "absolute", inset: 0, touchAction: "pan-y" }}
       />

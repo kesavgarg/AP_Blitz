@@ -27,13 +27,13 @@ export function VideoCard({
   return (
     <Link
       href={`/videos/watch/${video.id}`}
-      className="group overflow-hidden rounded-[1.6rem] border border-white/10 bg-black/50 transition hover:-translate-y-0.5 hover:border-white/25"
+      className="group overflow-hidden rounded-[1.6rem] border border-white/10 bg-black/50 transition-colors hover:border-white/30"
     >
       <div className="relative aspect-video overflow-hidden" style={{ backgroundColor: video.promotional ? "#111111" : video.subject.color }}>
         {logo ? (
           // Same full-bleed mark on every video in a subject.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img src={logo} alt="" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
         ) : (
           <div className="grid h-full place-items-center" style={{ color: video.subject.ink }}>
             <SubjectArt icon={video.subject.icon || "book"} />
@@ -45,7 +45,7 @@ export function VideoCard({
       </div>
       <div className="p-4">
         <h3 className="font-display text-xl leading-tight group-hover:text-volt">{video.title}</h3>
-        {video.unit ? <p className="mt-1 text-xs font-semibold uppercase tracking-wide text-volt">{video.unit}</p> : null}
+        {video.unit ? <p className="mt-1 text-xs font-semibold text-volt">{video.unit}</p> : null}
         {video.description ? <p className="mt-2 line-clamp-2 text-sm text-muted">{video.description}</p> : null}
         <p className="mt-3 text-xs text-paper/45">
           {video.publishedAt ? formatDate(video.publishedAt) : "Draft"} · {video.platform}

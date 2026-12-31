@@ -29,7 +29,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
     item.href === "/student/notifications" ? { ...item, badge: unread || undefined, label: "Alerts" } : item,
   );
   return (
-    <div className="flex min-h-screen flex-col bg-[#0a0708] text-paper">
+    <div className="flex min-h-screen flex-col bg-[#0b0b0d] text-paper">
       {user.viewingAs ? <ViewAsBanner name={`${user.firstName} ${user.lastName}`} /> : null}
       <div className="flex min-h-0 flex-1">
       <WorkspaceNav items={items} name={user.firstName} roleLabel="Blitzer" home="/student/dashboard" mobile={["/student/dashboard", "/videos", "/student/saved", "/student/classes"]} />

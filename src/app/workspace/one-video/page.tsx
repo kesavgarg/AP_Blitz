@@ -13,7 +13,7 @@ export default async function OneVideoStepPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-volt">Step 1</p>
+      <p className="text-xs font-semibold text-volt">Step 1</p>
       <h1 className="mt-2 font-display text-4xl text-ink">You are making a video that will be posted</h1>
       <div className="mt-5 space-y-3 text-sm text-ink/80">
         <p>This is one video. AP Blitz will post it.</p>
